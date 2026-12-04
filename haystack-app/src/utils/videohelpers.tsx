@@ -8,6 +8,30 @@ export function getVideoById(creatorId: string, videoId: string): Video {
   return AllCreators[creatorId]?.videos?.[videoId];
 }
 
+const releaseAgeUnitMinutes = {
+  s: 1 / 60,
+  min: 1,
+  h: 60,
+  d: 24 * 60,
+  w: 7 * 24 * 60,
+  mo: (365 / 12) * 24 * 60,
+  y: 365 * 24 * 60,
+} as const;
+
+export function sortVideosByReleaseDate(videoIds: [creatorId: string, videoId: string][]): typeof videoIds {
+  return videoIds
+    .map((id) => {
+      const date = getVideoById(...id)?.release_date;
+      const match = date?.match(/^(\d+)\s*(s|min|h|d|w|mo|y)\s+ago$/i);
+      const age = match
+        ? Number(match[1]) * releaseAgeUnitMinutes[match[2].toLowerCase() as keyof typeof releaseAgeUnitMinutes]
+        : Number.MAX_VALUE;
+      return { id, age };
+    })
+    .sort((a, b) => a.age - b.age)
+    .map(({ id }) => id);
+}
+
 function matchesCreatorFilter(
   creatorState: CreatorState | undefined,
   filter: VideoFilterState["creator"]
@@ -21,7 +45,7 @@ function getEffectiveVideoTagNames(
   tagState: VideoTagState,
   creatorState?: CreatorState
 ): string[] {
-  const exceptions = creatorState?.videoStates[videoId]?.creatorTagExceptions ?? [];
+  const exceptions = creatorState?.videoStates?.[videoId]?.creatorTagExceptions ?? [];
   const creatorTags = (creatorState?.tags ?? []).filter(
     (tag) => !hasTag(exceptions, tag)
   );
@@ -42,6 +66,14 @@ export function filterVideoIdsByIncludedTags(
     const videoTags = getEffectiveVideoTagNames(videoId, tagState, creatorState);
     return matchesIncludedTags(videoTags, includeTagNames, operators, order);
   });
+}
+
+export function getVideoIdsForTag(tagName: string, tagState: VideoTagState, creatorStates: Record<string, CreatorState>): [string, string][] {
+  return Object.values(AllCreators).flatMap((creator) =>
+    filterVideoIdsByIncludedTags(
+      Object.keys(creator.videos), [tagName], tagState, creatorStates[creator.ucid]
+    ).map((videoId): [string, string] => [creator.ucid, videoId])
+  );
 }
 
 export function filterVideoIdsByExcludedTags(
@@ -93,7 +125,7 @@ export function filterVideosForCreator(
     const video = inputVideoIds[videoId];
     if (!video) continue;
 
-    const videoState = creatorState.videoStates[videoId];
+    const videoState = creatorState.videoStates?.[videoId];
 
     // WATCHED
     const watched =
@@ -149,7 +181,7 @@ export function filterVideosFromPlaylist(
     const video = getVideoById(creatorId, videoId);
     if (!video) continue;
 
-    const videoState = creatorStates[creatorId]?.videoStates[videoId];
+    const videoState = creatorStates[creatorId]?.videoStates?.[videoId];
 
     // INCLUDE TAGS
     const videoTags = getEffectiveVideoTagNames(videoId, tagState, creatorStates[creatorId]);

@@ -7,16 +7,29 @@
   margin-bottom: 32px;
 }
 
-.creator-page-tags .creator-tag-add-form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-}
-
 .creator-page-tags .video-tags {
   align-items: center;
+}
+
+.creator-page-tag-link {
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.creator-page-tag-link:hover,
+.creator-page-tag-link:focus-visible {
+  text-decoration: underline;
+}
+
+.creator-page-tag-remove {
+  flex: none;
+  margin-inline-start: 4px;
+  padding: 0 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .creator-page-header {

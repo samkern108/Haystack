@@ -22,6 +22,7 @@ export interface Video {
 }
 
 export interface VideoTag {
+  parentName?: string;
   isCollection?: boolean;
   emoji?: string;
   name: string,

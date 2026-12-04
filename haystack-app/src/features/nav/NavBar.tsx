@@ -1,16 +1,19 @@
-import { NavLink, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { NavLink, useMatch, useNavigate } from "react-router-dom";
+import { useState, type ClipboardEvent } from "react";
+import { AppRoutes, getProfilePathFromSearch } from "./routes";
 import { VideoFilterMenu } from "../filtering/VideoFilterMenu";
 import { type Action, type FilterPreset, type CreatorState, type VideoFilterState, type VideoTagState } from "../../state/state";
 import { useTheme } from "../../hooks/useTheme";
 
 import './NavBar.scss';
-import { PlaylistMenu } from "../filtering/PlaylistMenu";
+import { PlaylistFilters } from "../filtering/PlaylistFilters";
 
 interface NavBarProps {
+  profileId: string;
   filterPresets: FilterPreset[];
   activeFilterPresetId?: string;
   videoFilterState: VideoFilterState;
+  videoFiltersPaused: boolean;
   videoTagState: VideoTagState;
   creatorStates: Record<string, CreatorState>;
   dispatch: React.ActionDispatch<[action: Action]>;
@@ -19,6 +22,8 @@ interface NavBarProps {
 export function NavBar(props: NavBarProps) {
 
   const navigate = useNavigate();
+  const videoPage = useMatch(AppRoutes.VIDEO);
+  const creatorPage = useMatch(AppRoutes.CREATOR);
   const [query, setQuery] = useState("");
   const { theme, toggleTheme } = useTheme();
 
@@ -27,11 +32,20 @@ export function NavBar(props: NavBarProps) {
 
     if (!query.trim()) return;
 
-    navigate(`/search?q=${encodeURIComponent(query)}`);
+    navigate(getProfilePathFromSearch(query, window.location.origin) ?? `${AppRoutes.SEARCH}?q=${encodeURIComponent(query.trim())}`);
+  }
+
+  function handleSearchPaste(event: ClipboardEvent<HTMLInputElement>) {
+    const profilePath = getProfilePathFromSearch(event.clipboardData.getData("text"), window.location.origin);
+    if (!profilePath) return;
+
+    event.preventDefault();
+    setQuery("");
+    navigate(profilePath);
   }
 
   return (
-    <>
+    <header className="site-header">
     <div className="nav-bar">
       <NavLink to="/" end className={({ isActive }) => isActive ? "active" : ""}>
         <h1>Haystack</h1>
@@ -42,16 +56,20 @@ export function NavBar(props: NavBarProps) {
           <input
             type="search"
             placeholder="Search..."
+            aria-label="Search creators and videos"
             value={query}
+            onPaste={handleSearchPaste}
             onChange={(e) => setQuery(e.target.value)}
           />
         </form>
         
 
-        <PlaylistMenu videoFilterState={props.videoFilterState} dispatch={props.dispatch} />
+        <PlaylistFilters videoFiltersPaused={props.videoFiltersPaused} videoFilterState={props.videoFilterState} dispatch={props.dispatch} />
 
 
         <NavLink to="/collections" className={({ isActive }) => isActive ? "active" : ""}>Collections</NavLink>
+
+        <NavLink to={AppRoutes.COMMUNITIES} className={({ isActive }) => isActive ? "active" : ""}>Communities</NavLink>
 
         <NavLink to="/tags" className={({ isActive }) => isActive ? "active" : ""}>Tags</NavLink>
 
@@ -64,13 +82,37 @@ export function NavBar(props: NavBarProps) {
         </NavLink>
 
         <div className="app">
-          <button onClick={toggleTheme}>
-            {theme === "light" ? "Light" : "Dark"}
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {theme === "light" ? (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                </>
+              ) : (
+                <path d="M20.8 15.5A9 9 0 0 1 8.5 3.2 9 9 0 1 0 20.8 15.5Z" />
+              )}
+            </svg>
           </button>
         </div>
 
         <NavLink
-          to="/profile"
+          to={AppRoutes.profile(props.profileId)}
           className={({ isActive }) =>
             `profile ${isActive ? "active" : ""}`
           }
@@ -86,7 +128,7 @@ export function NavBar(props: NavBarProps) {
         </NavLink>
       </div>
     </div>
-        <VideoFilterMenu filterPresets={props.filterPresets} activeFilterPresetId={props.activeFilterPresetId} videoFilterState={props.videoFilterState} videoTagState={props.videoTagState} creatorStates={props.creatorStates} dispatch={props.dispatch} />
-    </>
+        <VideoFilterMenu showFilterPresets={!videoPage && !creatorPage} videoFiltersPaused={props.videoFiltersPaused} filterPresets={props.filterPresets} activeFilterPresetId={props.activeFilterPresetId} videoFilterState={props.videoFilterState} videoTagState={props.videoTagState} creatorStates={props.creatorStates} dispatch={props.dispatch} />
+    </header>
   );
 }

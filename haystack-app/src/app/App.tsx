@@ -2,10 +2,12 @@ import "../pages/styles/root.css";
 import "../pages/styles/colors.css";
 
 import { useState, useEffect, useReducer, useLayoutEffect } from 'react';
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import { CollectionsPage } from "../pages/CollectionsPage";
+import { CommunitiesPage } from "../pages/CommunitiesPage";
 import { TagsPage } from "../pages/TagsPage";
+import { TagPage } from "../pages/TagPage";
 import { VideoPage } from '../pages/VideoPage';
 import { SubmitACreatorPage } from '../pages/SubmitACreatorPage'
 import { HomePage } from '../pages/HomePage';
@@ -21,7 +23,7 @@ import { UserProfilePage } from "../pages/UserProfilePage";
 import { CreatorPage } from "../pages/CreatorPage";
 import { InnertubeContext } from "../contexts/InnertubeContext.js";
 
-export default function App() {
+export default function App({ profileId }: { profileId: string }) {
   const [innertube, setInnertube] = useState(getDummyInnertube());
 
   const [state, dispatch] = useReducer(
@@ -55,10 +57,13 @@ export default function App() {
   return (
     <div>
       <InnertubeContext value={innertube}>
-        <NavBar filterPresets={state.filterPresets ?? []} activeFilterPresetId={state.activeFilterPresetId} videoFilterState={getVideoFilterState(state)} videoTagState={state.videoTagState} creatorStates={state.creatorStates} dispatch={dispatch} />
+        <NavBar profileId={profileId} videoFiltersPaused={state.videoFiltersPaused ?? false} filterPresets={state.filterPresets ?? []} activeFilterPresetId={state.activeFilterPresetId} videoFilterState={getVideoFilterState(state)} videoTagState={state.videoTagState} creatorStates={state.creatorStates} dispatch={dispatch} />
           <Routes>
             <Route path={AppRoutes.COLLECTIONS} element={<CollectionsPage state={state} dispatch={dispatch} />} />
+            <Route path={AppRoutes.COMMUNITIES} element={<CommunitiesPage state={state} dispatch={dispatch} />} />
+            <Route path={AppRoutes.COMMUNITY} element={<CommunitiesPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.TAGS} element={<TagsPage state={state} dispatch={dispatch} />} />
+            <Route path={AppRoutes.TAG} element={<TagPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.HOME} element={<HomePage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.CREATORS} element={<CreatorsPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.CREATOR} element={<CreatorPage state={state} dispatch={dispatch} />} />
@@ -66,7 +71,8 @@ export default function App() {
             <Route path={AppRoutes.ABOUT} element={<AboutUsPage />} />
             <Route path={AppRoutes.SUBMIT_A_CREATOR} element={<SubmitACreatorPage />} />
             <Route path={AppRoutes.SEARCH} element={<SearchPage/>} />
-            <Route path={AppRoutes.USER_PROFILE} element={<UserProfilePage/>} />
+            <Route path={AppRoutes.PROFILE} element={<Navigate to={AppRoutes.profile(profileId)} replace />} />
+            <Route path={AppRoutes.USER_PROFILE} element={<UserProfilePage localProfileId={profileId} state={state} dispatch={dispatch} />} />
           </Routes> 
         </InnertubeContext>
       </div>

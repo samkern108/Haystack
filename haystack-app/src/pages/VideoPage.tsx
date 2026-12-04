@@ -186,7 +186,12 @@ export function VideoPage(props: VideoPageProps) {
         </a>
       </section>
 
-      <VideoTags videoId={video.video_id} tags={getTagsForVideo(props.state, video.video_id)} dispatch={props.dispatch}/>
+      <VideoTags
+        videoId={video.video_id}
+        tags={getTagsForVideo(props.state, video.video_id)}
+        allTags={Object.values(props.state.videoTagState.allTags)}
+        dispatch={props.dispatch}
+      />
 
       { renderOtherVideosFromCreator(creator, video.video_id, props) }
     </div>

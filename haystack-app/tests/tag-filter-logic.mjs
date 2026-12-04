@@ -4,9 +4,60 @@ import { createServer } from 'vite';
 const server = await createServer({ server: { middlewareMode: true, ws: false } });
 try {
   const { matchesIncludedTags, includedTagGroups, remapTagOperators, tagGroupingRanges, remapTagOrder, describeTagFilters } = await server.ssrLoadModule('/src/utils/tagfilterlogic.ts');
-  const { initialState, reducer, getVideoFilterState, matchesFilterPreset } = await server.ssrLoadModule('/src/state/state.ts');
+  const { initialState, reducer, getCreatorState, getVideoState, getVideoFilterState, getAppliedVideoFilters, DEFAULT_VIDEO_FILTERS, matchesFilterPreset } = await server.ssrLoadModule('/src/state/state.ts');
   const { filterVideoIdsByIncludedTags, filterVideosForCreator, filterVideosFromPlaylist } = await server.ssrLoadModule('/src/utils/videohelpers.tsx');
   const { AllCreators } = await server.ssrLoadModule('/src/state/types.ts');
+  const { loadState } = await server.ssrLoadModule('/src/storage/storage.tsx');
+  const [newCreator, knownCreator] = Object.values(AllCreators).filter((creator) => Object.keys(creator.videos).length >= 2);
+  const [knownVideoId, newVideoId] = Object.keys(knownCreator.videos);
+  const watchedVideo = { ...getVideoState(initialState, knownCreator.ucid, knownVideoId), historicalMaxWatchPercentage: 1 };
+  const oldSave = {
+    ...initialState,
+    creatorStates: {
+      [knownCreator.ucid]: { followed: true, tags: ['A'], videoStates: { [knownVideoId]: watchedVideo } },
+    },
+  };
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: () => JSON.stringify(oldSave) },
+  });
+  try {
+    const restored = loadState();
+    assert.deepEqual(getCreatorState(restored, newCreator.ucid), getCreatorState(initialState, newCreator.ucid));
+    assert.deepEqual(getVideoState(restored, knownCreator.ucid, knownVideoId), watchedVideo);
+    assert.deepEqual(getVideoState(restored, knownCreator.ucid, newVideoId), getVideoState(initialState, knownCreator.ucid, newVideoId));
+    assert.equal(getCreatorState(restored, knownCreator.ucid).followed, true);
+    assert.deepEqual(getCreatorState(restored, knownCreator.ucid).tags, ['A']);
+    assert.equal(filterVideosForCreator(
+      newCreator.ucid, getCreatorState(oldSave, newCreator.ucid),
+      DEFAULT_VIDEO_FILTERS, newCreator.videos, oldSave.videoTagState
+    ).length, Object.keys(newCreator.videos).length);
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+  const selectedFilters = {
+    ...DEFAULT_VIDEO_FILTERS,
+    creator: 'followed',
+    watched: 'no',
+    minTime: 5,
+    maxTime: 20,
+    includeTags: ['A', 'B'],
+    includeTagOperators: ['and'],
+    excludeTags: ['C'],
+    inWatchLater: true,
+    inLove: true,
+  };
+  const selectedState = { ...initialState, videoFilterStates: selectedFilters, activeFilterPresetId: 'preset' };
+  const pausedState = reducer(selectedState, { type: 'TOGGLE_VIDEO_FILTERS_PAUSED' });
+  assert.deepEqual(getAppliedVideoFilters(selectedState), selectedFilters);
+  assert.deepEqual(getAppliedVideoFilters(pausedState), DEFAULT_VIDEO_FILTERS);
+  assert.deepEqual(getVideoFilterState(pausedState), selectedFilters);
+  const resumedState = reducer(pausedState, { type: 'TOGGLE_VIDEO_FILTERS_PAUSED' });
+  assert.deepEqual(getAppliedVideoFilters(resumedState), selectedFilters);
+  assert.equal(resumedState.activeFilterPresetId, 'preset');
+
   const tags = ['A', 'B', 'C'];
   // Exhaust all input combinations for each mixed expression and both uniform modes.
   for (const first of ['and', 'or']) for (const second of ['and', 'or']) {

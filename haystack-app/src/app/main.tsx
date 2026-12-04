@@ -6,6 +6,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 
 import App from './App.tsx'
+import { getOrCreateProfileId } from '../storage/storage'
+
+const profileId = getOrCreateProfileId()
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/avatar-sw.js");
@@ -14,7 +17,7 @@ if ("serviceWorker" in navigator) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <App profileId={profileId} />
     </BrowserRouter>
   </StrictMode>
 )

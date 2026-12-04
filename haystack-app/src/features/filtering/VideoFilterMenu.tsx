@@ -11,7 +11,9 @@ export type CreatorFilter = "followed" | "unfollowed" | "all";
 export type WatchedFilter = "yes" | "no" | "all";
 
 interface VideoFilterMenuProps {
+  showFilterPresets?: boolean;
   videoFilterState: VideoFilterState;
+  videoFiltersPaused: boolean;
   videoTagState: VideoTagState;
   creatorStates: Record<string, CreatorState>;
   filterPresets: FilterPreset[];
@@ -60,8 +62,28 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
   }
 
   return (
-    <section className="persistent-video-filters" aria-label="Video filters">
+    <section className="persistent-video-filters" aria-label="Video filters" data-paused={props.videoFiltersPaused}>
         <div className="video-filter-menu persistent-filter-menu">
+          <button
+            type="button"
+            className="video-filters-eye"
+            aria-label="Apply video filters"
+            aria-pressed={!props.videoFiltersPaused}
+            title={props.videoFiltersPaused ? "Reactivate filters" : "Deactivate filters"}
+            onClick={() => props.dispatch({ type: "TOGGLE_VIDEO_FILTERS_PAUSED" })}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {props.videoFiltersPaused ? (
+                <path d="M2 10c5 7 15 7 20 0M6 14l-2 3m8-1v4m6-6 2 3" />
+              ) : (
+                <>
+                  <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </>
+              )}
+            </svg>
+          </button>
           <div className="video-filter-row inline">
             <button
               className="video-filter-toggle"
@@ -130,13 +152,14 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
             props.videoFilterState.includeTagOperators, props.videoFilterState.includeTagOrder
           )} />
         </div>
+        {props.showFilterPresets !== false && (
           <div className="filter-presets" role="group" aria-label="Saved filters">
             {props.filterPresets.map((preset, index) => (
               <div key={preset.id} className="filter-tab">
               <button
                 type="button"
                 className="filter-preset"
-                style={{ "--preset-color": preset.color ?? ["#8bbde0", "#e8a5b4", "#b5c98b", "#eac278", "#bba5dc"][index % 5] } as CSSProperties}
+                style={{ "--saved-preset-color": preset.color ?? ["#8bbde0", "#e8a5b4", "#b5c98b", "#eac278", "#bba5dc"][index % 5] } as CSSProperties}
                 aria-pressed={props.activeFilterPresetId === preset.id}
                 onClick={() => props.dispatch({ type: "TOGGLE_FILTER_PRESET", id: preset.id })}
               >
@@ -144,9 +167,10 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
               </button>
               {props.activeFilterPresetId === preset.id && (
                 <>
-                  <OverwriteFilterButton key={JSON.stringify(props.videoFilterState)} name={preset.name}
-                    hasChanges={!matchesFilterPreset(props.videoFilterState, preset.filters)}
-                    onSave={() => props.dispatch({ type: "OVERWRITE_FILTER_PRESET", id: preset.id })} />
+                  {!matchesFilterPreset(props.videoFilterState, preset.filters) && (
+                    <OverwriteFilterButton key={JSON.stringify(props.videoFilterState)} name={preset.name}
+                      onSave={() => props.dispatch({ type: "OVERWRITE_FILTER_PRESET", id: preset.id })} />
+                  )}
                   <DeleteFilterButton name={preset.name} onDelete={() => props.dispatch({ type: "DELETE_FILTER_PRESET", id: preset.id })} />
                 </>
               )}
@@ -187,6 +211,7 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
               <button type="button" className="filter-tab-add" onClick={() => setIsSaving(true)}>＋ New filter preset</button>
             ))}
           </div>
+        )}
     </section>
   );
 }
@@ -205,12 +230,12 @@ function DeleteFilterButton({ name, onDelete }: { name: string; onDelete: () => 
   );
 }
 
-function OverwriteFilterButton({ name, hasChanges, onSave }: { name: string; hasChanges: boolean; onSave: () => void }) {
+function OverwriteFilterButton({ name, onSave }: { name: string; onSave: () => void }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <button type="button" className={`filter-tab-overwrite${hasChanges ? " unsaved" : ""}${confirming ? " confirming" : ""}`}
+    <button type="button" className={`filter-tab-overwrite${confirming ? " confirming" : ""}`}
       aria-label={confirming ? `Confirm overwrite of ${name}` : `Overwrite saved filter ${name}`}
-      title={confirming ? "Click again to overwrite saved filter" : hasChanges ? "Unsaved changes — click to save" : "Overwrite with current filters"}
+      title={confirming ? "Click again to overwrite saved filter" : "Unsaved changes — click to save"}
       onBlur={() => setConfirming(false)}
       onKeyDown={(event) => { if (event.key === "Escape") setConfirming(false); }}
       onClick={() => {

@@ -1,10 +1,12 @@
 import { EmojiPicker } from "../features/tags/EmojiPicker";
 import { Link } from "react-router-dom";
 import { AppRoutes } from "../features/nav/routes";
-import { sameTag, tagStyle } from "../utils/taghelpers";
-import { useState } from "react";
+import { canSetTagParent, sameTag, tagStyle } from "../utils/taghelpers";
+import { useState, type ReactElement } from "react";
 import { getVideoCountForTag, type Action, type AppState } from "../state/state";
 import "./TagsPage.css";
+
+type TagEditMode = "rename" | "merge" | "nest";
 
 interface TagsPageProps {
   state: AppState;
@@ -15,13 +17,14 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
   const [query, setQuery] = useState("");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [sort, setSort] = useState("name");
-  const [editing, setEditing] = useState<{ source: string; mode: "rename" | "merge" } | null>(null);
+  const [editing, setEditing] = useState<{ source: string; mode: TagEditMode } | null>(null);
   const [target, setTarget] = useState("");
   const [message, setMessage] = useState("");
-  const counts = Object.fromEntries(Object.keys(state.videoTagState.allTags).map((name) =>
+  const { allTags } = state.videoTagState;
+  const counts = Object.fromEntries(Object.keys(allTags).map((name) =>
     [name, getVideoCountForTag(name, state.videoTagState, state.creatorStates)]
   ));
-  const names = Object.keys(state.videoTagState.allTags).sort((a, b) => {
+  const names = Object.keys(allTags).sort((a, b) => {
     const usage = sort === "most" ? counts[b] - counts[a]
       : sort === "least" ? counts[a] - counts[b] : 0;
     return usage || a.localeCompare(b);
@@ -30,10 +33,33 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
   const exists = names.some((name) => name !== editing?.source && sameTag(name, trimmed));
   const valid = editing && trimmed && trimmed !== editing.source && (editing.mode === "merge" ? exists : !exists);
 
-  function begin(source: string, mode: "rename" | "merge") {
+  const parents = new Map(names.map((name) => {
+    const parent = allTags[name].parentName;
+    return [name, canSetTagParent(allTags, name, parent) ? parent : undefined] as const;
+  }));
+  const visible = new Set<string>();
+  const search = query.trim().toLowerCase();
+  for (const name of names) {
+    if (!name.toLowerCase().includes(search)) continue;
+
+    for (let current: string | undefined = name; current !== undefined && !visible.has(current); current = parents.get(current)) {
+      visible.add(current);
+    }
+  }
+
+  const childrenByParent = new Map<string | undefined, string[]>();
+  for (const name of names) {
+    if (!visible.has(name)) continue;
+    const parent = parents.get(name);
+    const children = childrenByParent.get(parent) ?? [];
+    children.push(name);
+    childrenByParent.set(parent, children);
+  }
+
+  function begin(source: string, mode: TagEditMode) {
     setConfirmRemove(null);
     setEditing({ source, mode });
-    setTarget(mode === "rename" ? source : "");
+    setTarget(mode === "rename" ? source : mode === "nest" ? parents.get(source) ?? "" : "");
     setMessage("");
   }
 
@@ -42,6 +68,122 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
     dispatch({ type: "RENAME_TAG", source: editing.source, target: trimmed });
     setMessage(`Renamed ${editing.source} to ${trimmed}.`);
     setEditing(null);
+  }
+
+  function renderTag(name: string): ReactElement {
+    const children = childrenByParent.get(name) ?? [];
+    return (
+      <li key={name}>
+        <div className="tag-management-row">
+          <span className="tag-management-color" style={tagStyle(allTags[name])} />
+          {editing?.source === name && editing.mode === "rename" ? (
+            <input
+              autoFocus
+              aria-label={`New name for ${name}`}
+              aria-invalid={Boolean(trimmed !== name && exists)}
+              value={target}
+              onChange={(event) => setTarget(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") { event.preventDefault(); saveRename(); }
+                if (event.key === "Escape") setEditing(null);
+              }}
+            />
+          ) : (
+            <Link className="tag-management-name" to={AppRoutes.tag(name)}>
+              {allTags[name].emoji && `${allTags[name].emoji} `}{name}
+            </Link>
+          )}
+          <span>{counts[name]} videos</span>
+          <div className="tag-management-actions">
+            <label>
+              <input type="checkbox" checked={Boolean(allTags[name].isCollection)}
+                onChange={(event) => dispatch({ type: "SET_TAG_COLLECTION", tagName: name, isCollection: event.target.checked })} />
+              Collection
+            </label>
+            <EmojiPicker
+              tagName={name}
+              value={allTags[name].emoji}
+              onChange={(emoji) => dispatch({ type: "SET_TAG_EMOJI", tagName: name, emoji })}
+            />
+            {editing?.source === name && editing.mode === "rename" ? (
+              <>
+                <button type="button" disabled={!valid} onClick={saveRename}>Save</button>
+                <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+              </>
+            ) : (
+              <button type="button" onClick={() => begin(name, "rename")}>Rename</button>
+            )}
+            <button type="button" aria-label={`Nest ${name}`} disabled={names.length < 2} onClick={() => begin(name, "nest")}>Nest</button>
+            <button type="button" disabled={names.length < 2} onClick={() => begin(name, "merge")}>Merge</button>
+            <button type="button" onClick={() => {
+              if (confirmRemove !== name) {
+                setConfirmRemove(name);
+                return;
+              }
+              dispatch({ type: "REMOVE_TAG", tagName: name });
+              setConfirmRemove(null);
+              if (editing?.source === name) setEditing(null);
+              setMessage(`Removed ${name} from videos, creators, and saved filters.`);
+            }}>
+              {confirmRemove === name ? "Are you sure?" : "Delete"}
+            </button>
+            {confirmRemove === name && (
+              <button type="button" onClick={() => setConfirmRemove(null)}>Cancel removal</button>
+            )}
+          </div>
+        </div>
+        {editing?.source === name && editing.mode === "rename" && trimmed !== name && exists && (
+          <p role="alert">A tag with this name already exists. Use Merge to combine them.</p>
+        )}
+        {editing?.source === name && editing.mode === "merge" && (
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            if (!valid) return;
+            dispatch({ type: "MERGE_TAG", source: name, target: trimmed });
+            setMessage(`Merged ${name} into ${trimmed}.`);
+            setEditing(null);
+          }}>
+            <label>
+              Merge into {" "}
+              <select autoFocus value={target} onChange={(event) => setTarget(event.target.value)} required>
+                <option value="">Choose a tag</option>
+                {names.filter((other) => other !== name).map((other) => <option key={other} value={other}>{allTags[other].emoji && `${allTags[other].emoji} `}{other}</option>)}
+              </select>
+            </label>
+            {editing.mode === "merge" && <p>This combines assignments into the selected tag and removes “{name}”. The selected tag keeps its color.</p>}
+            <div className="tag-management-actions">
+              <button type="submit" disabled={!valid}>Merge tags</button>
+              <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+            </div>
+          </form>
+        )}
+        {editing?.source === name && editing.mode === "nest" && (
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            const parentName = target || undefined;
+            if (!canSetTagParent(allTags, name, parentName)) return;
+            dispatch({ type: "SET_TAG_PARENT", tagName: name, parentName });
+            setEditing(null);
+            setMessage(parentName ? `Nested ${name} under ${parentName}.` : `Moved ${name} to the top level.`);
+          }}>
+            <label>
+              Parent tag {" "}
+              <select autoFocus value={target} onChange={(event) => setTarget(event.target.value)}>
+                <option value="">Top level</option>
+                {names.filter((candidate) => canSetTagParent(allTags, name, candidate)).map((candidate) => (
+                  <option key={candidate} value={candidate}>{candidate}</option>
+                ))}
+              </select>
+            </label>
+            <div className="tag-management-actions">
+              <button type="submit" disabled={(target || undefined) === parents.get(name)}>Save</button>
+              <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+            </div>
+          </form>
+        )}
+        {children.length > 0 && <ul className="tag-management-children">{children.map(renderTag)}</ul>}
+      </li>
+    );
   }
 
   return (
@@ -59,92 +201,8 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
       </label>
       <p role="status">{message}</p>
       {names.length === 0 && <p>No tags yet. Add tags to a video or creator to get started.</p>}
-      {names.length > 0 && !names.some((name) => name.toLowerCase().includes(query.toLowerCase())) && <p>No matching tags.</p>}
-      <ul>
-        {names.filter((name) => name.toLowerCase().includes(query.toLowerCase())).map((name) => (
-          <li key={name}>
-            <div className="tag-management-row">
-              <span className="tag-management-color" style={tagStyle(state.videoTagState.allTags[name])} />
-              {editing?.source === name && editing.mode === "rename" ? (
-                <input
-                  autoFocus
-                  aria-label={`New name for ${name}`}
-                  aria-invalid={Boolean(trimmed !== name && exists)}
-                  value={target}
-                  onChange={(event) => setTarget(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") { event.preventDefault(); saveRename(); }
-                    if (event.key === "Escape") setEditing(null);
-                  }}
-                />
-              ) : (
-                <strong>{state.videoTagState.allTags[name].emoji && `${state.videoTagState.allTags[name].emoji} `}{name}</strong>
-              )}
-              <span>{counts[name]} videos</span>
-              <label>
-                <input type="checkbox" checked={Boolean(state.videoTagState.allTags[name].isCollection)}
-                  onChange={(event) => dispatch({ type: "SET_TAG_COLLECTION", tagName: name, isCollection: event.target.checked })} />
-                Collection
-              </label>
-              {state.videoTagState.allTags[name].isCollection && (
-                <Link to={`${AppRoutes.COLLECTIONS}?tag=${encodeURIComponent(name)}`}>View collection</Link>
-              )}
-              <EmojiPicker
-                tagName={name}
-                value={state.videoTagState.allTags[name].emoji}
-                onChange={(emoji) => dispatch({ type: "SET_TAG_EMOJI", tagName: name, emoji })}
-              />
-              {editing?.source === name && editing.mode === "rename" ? (
-                <>
-                  <button type="button" disabled={!valid} onClick={saveRename}>Save</button>
-                  <button type="button" onClick={() => setEditing(null)}>Cancel</button>
-                </>
-              ) : (
-                <button type="button" onClick={() => begin(name, "rename")}>Rename</button>
-              )}
-              <button type="button" disabled={names.length < 2} onClick={() => begin(name, "merge")}>Merge</button>
-              <button type="button" onClick={() => {
-                if (confirmRemove !== name) {
-                  setConfirmRemove(name);
-                  return;
-                }
-                dispatch({ type: "REMOVE_TAG", tagName: name });
-                setConfirmRemove(null);
-                if (editing?.source === name) setEditing(null);
-                setMessage(`Removed ${name} from videos, creators, and saved filters.`);
-              }}>
-                {confirmRemove === name ? "Are you sure?" : "Remove tag"}
-              </button>
-              {confirmRemove === name && (
-                <button type="button" onClick={() => setConfirmRemove(null)}>Cancel removal</button>
-              )}
-            </div>
-            {editing?.source === name && editing.mode === "rename" && trimmed !== name && exists && (
-              <p role="alert">A tag with this name already exists. Use Merge to combine them.</p>
-            )}
-            {editing?.source === name && editing.mode === "merge" && (
-              <form onSubmit={(event) => {
-                event.preventDefault();
-                if (!valid) return;
-                dispatch({ type: "MERGE_TAG", source: name, target: trimmed });
-                setMessage(`Merged ${name} into ${trimmed}.`);
-                setEditing(null);
-              }}>
-                <label>
-                  Merge into {" "}
-                  <select autoFocus value={target} onChange={(event) => setTarget(event.target.value)} required>
-                    <option value="">Choose a tag</option>
-                    {names.filter((other) => other !== name).map((other) => <option key={other} value={other}>{state.videoTagState.allTags[other].emoji && `${state.videoTagState.allTags[other].emoji} `}{other}</option>)}
-                  </select>
-                </label>
-                {editing.mode === "merge" && <p>This combines assignments into the selected tag and removes “{name}”. The selected tag keeps its color.</p>}
-                <button type="submit" disabled={!valid}>Merge tags</button>
-                <button type="button" onClick={() => setEditing(null)}>Cancel</button>
-              </form>
-            )}
-          </li>
-        ))}
-      </ul>
+      {names.length > 0 && visible.size === 0 && <p>No matching tags.</p>}
+      <ul>{(childrenByParent.get(undefined) ?? []).map(renderTag)}</ul>
     </main>
   );
 }

@@ -18,6 +18,14 @@
   margin-top: 4px;
 }
 
+.creator-tag-add-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
 .creator-tag-chip,
 .video-tag-chip {
   display: inline-flex;
@@ -58,10 +66,16 @@
 }
 
 .video-tag {
+  --tag-border: color-mix(in srgb, var(--tag-background, #ccc) 78%, black);
   width: fit-content;
   max-width: 100%;
   padding: 3px 8px;
-  border-radius: 12px;
+  border: 1px solid var(--tag-border);
+  border-radius: 999px;
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--tag-grain) 0.45px, transparent 0.95px),
+    radial-gradient(circle at 2px 3px, var(--tag-grain) 0.35px, transparent 0.85px);
+  background-size: 4px 5px, 7px 6px;
   color: var(--color-text-light);
 
   font-size: 0.7rem;
@@ -112,6 +126,29 @@
   position: relative;
   flex-basis: 100%;
   min-width: 0;
+}
+
+.video-tag-editor > .video-tag-input {
+  width: 100px;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 7px;
+  border: 1px solid #aaa;
+  border-radius: 999px;
+  background: #fff;
+  color: #222;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.video-tag-editor > .video-tag-input::placeholder {
+  color: #666;
+}
+
+.video-tag-editor > .video-tag-input:focus {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 1px;
+  transform: none;
 }
 
 .video-tag-suggestions {

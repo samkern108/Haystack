@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 
 const inputDir = "src/storage/cannedResponses/";
+const releaseAgePattern = /^\d+\s*(?:s|min|h|d|w|mo|y)\s+ago$/i;
 
 const files = readdirSync(inputDir).filter(file => file.endsWith(".json"));
 
@@ -35,13 +36,18 @@ for (const file of files) {
 
     const thumbnailFromMetadata = item.content_image?.image?.[0]?.url + ``;
     const thumbnailUrl = `https://i.ytimg.com/vi/${item.content_id}`.concat(thumbnailFromMetadata.includes("hq720") ? `/hq720.jpg` : `/mqdefault.jpg`);
+    const metadataRows = item.metadata?.metadata?.metadata_rows ?? [];
+    const releaseDate = metadataRows
+      .flatMap((row) => row.metadata_parts ?? [])
+      .map((part) => part.text?.text)
+      .findLast((text) => typeof text === "string" && releaseAgePattern.test(text));
 
     output[filename][item.content_id] = {
       video_id: item.content_id,
       title: item.metadata?.title?.text,
       thumbnail_url: thumbnailUrl,
       timecode: item.content_image?.overlays?.[0]?.badges?.[0]?.text,
-      release_date: item.metadata.metadata.metadata_rows[0].metadata_parts[1]?.text.text
+      release_date: releaseDate
     };
   }
 }

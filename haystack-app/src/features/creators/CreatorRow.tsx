@@ -2,7 +2,7 @@ import { useState, useEffect, useContext } from "react";
 
 import type { Creator } from "../../state/types";
 import { CreatorInfo } from "./CreatorInfo";
-import { type AppState, type Action, getCreatorState } from "../../state/state";
+import { type AppState, type Action, getAppliedVideoFilters, getCreatorState } from "../../state/state";
 import { InnertubeContext } from "../../contexts/InnertubeContext";
 import { getVideosByChannelId } from "../../services/innertube.js";
 import { VideoStrip } from "../videos/VideoStrip.js";
@@ -17,7 +17,7 @@ interface CreatorRowProps {
 }
 
 export function CreatorRow( props : CreatorRowProps) {
-  const filters = props.state.videoFilterStates;
+  const filters = getAppliedVideoFilters(props.state);
 
   /*const innertube = useContext(InnertubeContext);
   const [videos, setVideos] = useState([]);

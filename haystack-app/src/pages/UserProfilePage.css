@@ -1,0 +1,59 @@
+.profile-page {
+  margin: 24px;
+  text-align: left;
+}
+
+.profile-page > section {
+  margin-top: 28px;
+}
+
+.profile-page .collection-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1000px;
+}
+
+.profile-page .collection-card {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.profile-page .collection-list .profile-video-grid {
+  margin-top: 12px;
+}
+
+.profile-video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  gap: 16px;
+  max-width: 1000px;
+}
+
+.new-collection-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.new-collection-form label {
+  display: grid;
+  gap: 4px;
+}
+
+.new-collection-form input {
+  margin: 0;
+}
+
+.new-collection-form input[type="color"] {
+  box-sizing: border-box;
+  width: 44px;
+  height: 38px;
+  padding: 4px;
+}
+
+.new-collection-form p {
+  flex-basis: 100%;
+  margin: 0;
+}

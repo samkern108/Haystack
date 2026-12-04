@@ -1,12 +1,48 @@
-.collections-page { margin: 24px; text-align: left; }
+:is(.collections-page, .tag-detail-page) { margin: 24px; text-align: left; }
 .collection-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; list-style: none; padding: 0; }
-.collection-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 12px; color: var(--color-text-light); text-decoration: none; overflow-wrap: anywhere; }
+.collection-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 12px; color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
+.collection-card,
+.collection-title {
+  background: color-mix(in srgb, var(--collection-color) 22%, var(--color-surface));
+  box-shadow: inset 5px 0 var(--collection-color);
+}
 .collection-card:hover { filter: brightness(1.1); }
-.collection-title { display: inline-block; padding: 8px 16px; border-radius: 12px; color: var(--color-text-light); overflow-wrap: anywhere; }
-.collections-page .video-grid { max-width: 100%; }
+.collection-title { display: inline-block; padding: 8px 16px; border-radius: 12px; color: var(--color-text); overflow-wrap: anywhere; }
+:is(.collections-page, .tag-detail-page) .video-grid { max-width: 100%; }
+.tag-detail-page .video-card { box-sizing: border-box; width: 100%; max-width: 320px; }
+.tagged-creators {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.tagged-creators summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.tagged-creators > p { margin-top: 12px; }
+.tagged-creators-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tagged-creators-list a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.tagged-creators-list .creator-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+}
 @media (max-width: 1050px) {
-  .collections-page .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  :is(.collections-page, .tag-detail-page) .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 @media (max-width: 700px) {
-  .collections-page .video-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  :is(.collections-page, .tag-detail-page) .video-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }

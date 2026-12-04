@@ -14,7 +14,7 @@ export function CreatorAvatar({
       className="creator-avatar"
       loading="lazy"
       onLoad={() => {
-        navigator.serviceWorker.controller?.postMessage({
+        navigator.serviceWorker?.controller?.postMessage({
           type: "AVATAR_LOADED",
           url,
         });

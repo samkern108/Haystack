@@ -99,7 +99,7 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
             <button
               type="button"
               className="video-tag"
-              style={{ ...tagStyle(tag), backgroundColor: tag?.color ?? "#cccccc" }}
+              style={tagStyle(tag)}
               onClick={() => removeTag(tagName)}
               title={`Remove ${tagName}`}
             >
@@ -187,7 +187,7 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
                             ? "tag-suggestion active"
                             : "tag-suggestion"
                         }
-                        style={tag.isCollection ? { ...tagStyle(tag), backgroundColor: undefined } : undefined}
+                        style={tag.isCollection ? { ...tagStyle(tag), backgroundColor: undefined, color: undefined } : undefined}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => selectTag(tagName)}
                         >

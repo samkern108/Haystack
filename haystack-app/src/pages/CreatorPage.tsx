@@ -1,9 +1,10 @@
 import { Link, useParams } from "react-router-dom";
-import { getCreatorState, getVideoFilterState, type Action, type AppState } from "../state/state";
+import { getCreatorState, getAppliedVideoFilters, type Action, type AppState } from "../state/state";
 import { AllCreators } from "../state/types";
 import { VideoGrid } from "../features/videos/VideoGrid";
 import { CreatorActions } from "../features/creators/CreatorActions";
 import { CreatorTags } from "../features/creators/CreatorTags";
+import { CommunityLinks } from "../features/communities/CommunityLinks";
 import { AppRoutes } from "../features/nav/routes";
 import { getChannelURL } from "../utils/creatorhelpers";
 import { filterVideosForCreator } from "../utils/videohelpers";
@@ -30,7 +31,7 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
     );
   }
 
-  const filters = getVideoFilterState(state);
+  const filters = getAppliedVideoFilters(state);
   const creatorState = getCreatorState(state, creator.ucid);
   let videoIds = filterVideosForCreator(
         creator.ucid,
@@ -67,6 +68,7 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
         </div>
       </header>
       <CreatorTags key={creator.ucid} creatorId={creator.ucid} state={state} dispatch={dispatch} />
+      <CommunityLinks communities={(state.communities ?? []).filter((community) => community.creatorIds.includes(creator.ucid))} />
       <section aria-labelledby="creator-videos-heading">
         <h2 id="creator-videos-heading">Videos</h2>
         {videoIds.length === 0 ? <p>No videos match your current filters.</p> : (

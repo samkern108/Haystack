@@ -1,5 +1,5 @@
 import { VideoCard } from "./VideoCard";
-import { type AppState, type Action, getVideoState, getVideoLabels, getTagsForVideo, getTagsForCreator } from "../../state/state";
+import { type AppState, type Action, initialState, getVideoState, getVideoLabels, getTagsForVideo, getTagsForCreator } from "../../state/state";
 import { getCreatorById } from "../../utils/creatorhelpers";
 import '../videos/VideoCard.css'
 import '../videos/VideoGrid.css'
@@ -10,6 +10,7 @@ interface VideoGridProps {
   videoIds: [creatorId: string, videoId: string][];
   dispatch: React.ActionDispatch<[action: Action]>;
   displayCreator: boolean;
+  thumbnailOnly?: boolean;
 
   maxColumns: number;
   maxRows: number;
@@ -20,8 +21,8 @@ interface VideoGridProps {
 
 export function VideoGrid( props : VideoGridProps) {
     return (
-        <div className="video-grid"
-            style={{
+        <div className={props.thumbnailOnly ? "video-grid profile-video-grid" : "video-grid"}
+            style={props.thumbnailOnly ? undefined : {
                 gridTemplateColumns: `repeat(${props.maxColumns}, minmax(0, 1fr))`,
             }}
         >
@@ -39,14 +40,15 @@ export function VideoGrid( props : VideoGridProps) {
                     return null;
                 }
 
-                const videoState = getVideoState(props.state, creatorId, videoId);
+                const videoState = getVideoState(props.state, creatorId, videoId)
+                    ?? getVideoState(initialState, creatorId, videoId);
                 if (!videoState) {
                     console.error(`Video state not found for ID: ${videoId} in creator ${creatorId}`);
                     return null;
                 }
 
                 return <VideoCard
-                    key={video.video_id}
+                    key={`${creatorId}/${videoId}`}
                     creator={creator}
                     video={video}
                     videoState={videoState}
@@ -56,6 +58,7 @@ export function VideoGrid( props : VideoGridProps) {
                     allTags={Object.values(props.state.videoTagState.allTags)}
                     creatorTags={getTagsForCreator(props.state, creator.ucid)}
                     displayCreator={props.displayCreator}
+                    thumbnailOnly={props.thumbnailOnly}
                     dispatch={props.dispatch}
                 />
             })}

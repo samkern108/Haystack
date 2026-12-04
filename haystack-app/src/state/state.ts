@@ -1,5 +1,5 @@
 import { includedTagSignature, remapTagOperators, remapTagOrder, type TagOperator } from "../utils/tagfilterlogic";
-import { hasTag, sameTag, resolveTagName } from "../utils/taghelpers";
+import { canSetTagParent, hasTag, sameTag, resolveTagName } from "../utils/taghelpers";
 import { SYSTEM_VIDEO_LABELS, type VideoLabelId, type VideoLabel, type VideoLabelIdOrNone } from "../features/labels/labels";
 import type { CreatorFilter, WatchedFilter } from "../features/filtering/VideoFilterMenu";
 import { sameVideo } from "../utils/videohelpers";
@@ -97,9 +97,18 @@ export interface PlaylistState {
   videoIds: [creatorId: string, videoId: string][];
 }
 
+export interface Community {
+  id: string;
+  name: string;
+  creatorIds: string[];
+  tagNames: string[];
+}
+
 export interface AppState {
+  communities?: Community[];
   filterPresets?: FilterPreset[];
   activeFilterPresetId?: string;
+  videoFiltersPaused?: boolean;
   creatorStates: Record<string, CreatorState>;
   playlistStates: Record<string, PlaylistState>;
 
@@ -113,7 +122,13 @@ export interface AppState {
 ------------------------------ */
 
 export type Action =
+  | { type: "CREATE_COMMUNITY"; id: string; name: string }
+  | { type: "SET_COMMUNITY_CREATOR"; communityId: string; creatorId: string; included: boolean }
+  | { type: "SET_COMMUNITY_TAG"; communityId: string; tagName: string; included: boolean }
+  | { type: "TOGGLE_VIDEO_FILTERS_PAUSED" }
   | { type: "REMOVE_TAG"; tagName: string }
+  | { type: "SET_TAG_PARENT"; tagName: string; parentName?: string }
+  | { type: "CREATE_COLLECTION"; name: string; color: string }
   | { type: "SET_TAG_COLLECTION"; tagName: string; isCollection: boolean }
   | { type: "SET_TAG_EMOJI"; tagName: string; emoji: string }
   | { type: "RENAME_TAG" | "MERGE_TAG"; source: string; target: string }
@@ -258,7 +273,7 @@ export function getPlaylistState(state: AppState, playlistId: string): PlaylistS
 }
 
 export function getCreatorState(state: AppState, creatorId: string): CreatorState {
-  return state.creatorStates?.[creatorId] ?? {};
+  return state.creatorStates?.[creatorId] ?? { followed: false, favorite: false, videoStates: {} };
 }
 
 export function getVideoState(state: AppState, creatorId: string, videoId: string): VideoState | undefined {
@@ -267,6 +282,10 @@ export function getVideoState(state: AppState, creatorId: string, videoId: strin
 
 export function getVideoFilterState(state: AppState): VideoFilterState {
   return state.videoFilterStates ?? DEFAULT_VIDEO_FILTERS;
+}
+
+export function getAppliedVideoFilters(state: AppState): VideoFilterState {
+  return state.videoFiltersPaused ? DEFAULT_VIDEO_FILTERS : getVideoFilterState(state);
 }
 
 export function getTagByName(tagName: string, tagsState: VideoTagState): VideoTag | undefined {
@@ -304,7 +323,7 @@ export function getVideoCountForTag(
     if (!hasTag(creatorState.tags ?? [], tagName)) continue;
 
     for (const videoId of Object.keys(AllCreators[creatorId]?.videos ?? {})) {
-      const exceptions = creatorState.videoStates[videoId]?.creatorTagExceptions ?? [];
+      const exceptions = creatorState.videoStates?.[videoId]?.creatorTagExceptions ?? [];
       if (!hasTag(exceptions, tagName)) videoIds.add(videoId);
     }
   }
@@ -367,6 +386,42 @@ function toggleVideoInPlaylist(
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case "CREATE_COMMUNITY": {
+      const communities = state.communities ?? [];
+      const name = action.name.trim();
+      if (!name || communities.some((community) => community.id === action.id || sameTag(community.name, name))) return state;
+      return { ...state, communities: [...communities, { id: action.id, name, creatorIds: [], tagNames: [] }] };
+    }
+    case "SET_COMMUNITY_CREATOR":
+    case "SET_COMMUNITY_TAG": {
+      const communities = state.communities ?? [];
+      const community = communities.find(({ id }) => id === action.communityId);
+      if (!community) return state;
+
+      const isCreator = action.type === "SET_COMMUNITY_CREATOR";
+      const field = isCreator ? "creatorIds" : "tagNames";
+      const value = isCreator ? action.creatorId : action.tagName;
+      if (action.included && !Object.hasOwn(isCreator ? AllCreators : state.videoTagState.allTags, value)) return state;
+      const current = community[field];
+      if (current.includes(value) === action.included) return state;
+      const updated = action.included ? [...current, value] : current.filter((item) => item !== value);
+      return {
+        ...state,
+        communities: communities.map((item) => item.id === community.id ? { ...item, [field]: updated } : item),
+      };
+    }
+    case "SET_TAG_PARENT": {
+      const { tagName, parentName } = action;
+      const { allTags } = state.videoTagState;
+      if (!canSetTagParent(allTags, tagName, parentName) || allTags[tagName].parentName === parentName) return state;
+      return {
+        ...state,
+        videoTagState: {
+          ...state.videoTagState,
+          allTags: { ...allTags, [tagName]: { ...allTags[tagName], parentName } },
+        },
+      };
+    }
     case "REMOVE_TAG": {
       if (!Object.hasOwn(state.videoTagState.allTags, action.tagName)) return state;
       const remove = (names: string[]) => names.filter((name) => !sameTag(name, action.tagName));
@@ -375,8 +430,10 @@ export function reducer(state: AppState, action: Action): AppState {
         includeTagOperators: remapTagOperators(filters.includeTags, remove(filters.includeTags), filters.includeTagOperators),
         includeTagOrder: remapTagOrder(filters.includeTags, remove(filters.includeTags), filters.includeTagOrder),
       });
+      const tagToRemove = state.videoTagState.allTags[action.tagName];
       const allTags = Object.fromEntries(Object.entries(state.videoTagState.allTags)
-        .filter(([name]) => !sameTag(name, action.tagName)));
+        .filter(([name]) => !sameTag(name, action.tagName))
+        .map(([name, tag]) => [name, tag.parentName === action.tagName ? { ...tag, parentName: tagToRemove.parentName } : tag]));
       return {
         ...state,
         videoTagState: {
@@ -394,6 +451,7 @@ export function reducer(state: AppState, action: Action): AppState {
           }])),
         }])),
         videoFilterStates: cleanFilters(getVideoFilterState(state)),
+        communities: state.communities?.map((community) => ({ ...community, tagNames: remove(community.tagNames) })),
         filterPresets: state.filterPresets?.map((preset) => ({ ...preset, filters: cleanFilters(preset.filters) })),
       };
     }
@@ -453,6 +511,13 @@ export function reducer(state: AppState, action: Action): AppState {
       const updatedTags = { ...allTags };
       delete updatedTags[source];
       updatedTags[target] = targetExists ? allTags[target] : { ...allTags[source], name: target };
+      for (const [name, tag] of Object.entries(updatedTags)) {
+        if (tag.parentName !== source) continue;
+        const parentName = targetExists && !canSetTagParent(allTags, name, target)
+          ? allTags[source].parentName
+          : target;
+        updatedTags[name] = { ...tag, parentName };
+      }
 
       return {
         ...state,
@@ -481,6 +546,7 @@ export function reducer(state: AppState, action: Action): AppState {
           }];
         })),
         videoFilterStates: replaceFilters(getVideoFilterState(state)),
+        communities: state.communities?.map((community) => ({ ...community, tagNames: replace(community.tagNames) })),
         filterPresets: state.filterPresets?.map((preset) => ({ ...preset, filters: replaceFilters(preset.filters) })),
       };
     }
@@ -583,6 +649,9 @@ export function reducer(state: AppState, action: Action): AppState {
       };
     }
 
+    case "TOGGLE_VIDEO_FILTERS_PAUSED":
+      return { ...state, videoFiltersPaused: !state.videoFiltersPaused };
+
     case "SET_VIDEO_FILTERS": {
       return {
         ...state,
@@ -598,16 +667,18 @@ export function reducer(state: AppState, action: Action): AppState {
       };
     }
 
+    case "CREATE_COLLECTION":
     case "ADD_NEW_VIDEO_TAG": {
-      const tagName = resolveTagName(Object.keys(state.videoTagState.allTags), action.tagName);
+      const isCollection = action.type === "CREATE_COLLECTION";
+      const tagName = resolveTagName(Object.keys(state.videoTagState.allTags), isCollection ? action.name : action.tagName);
       if (!tagName) return state;
 
       // Don't overwrite an existing tag.
-      if (state.videoTagState.allTags[tagName]) {
+      if (Object.hasOwn(state.videoTagState.allTags, tagName)) {
         return state;
       }
 
-      const randomColor = `hsl(${Math.floor(Math.random() * 360)}, 70%, 75%)`;
+      const color = isCollection ? action.color : `hsl(${Math.floor(Math.random() * 360)}, 70%, 75%)`;
 
       return {
         ...state,
@@ -617,7 +688,8 @@ export function reducer(state: AppState, action: Action): AppState {
             ...state.videoTagState.allTags,
             [tagName]: {
               name: tagName,
-              color: randomColor,
+              color,
+              ...(isCollection ? { isCollection: true } : {}),
             },
           },
         },

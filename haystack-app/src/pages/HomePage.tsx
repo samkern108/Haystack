@@ -1,4 +1,4 @@
-import { getCreatorState, getVideoFilterState, type Action, type AppState } from "../state/state";
+import { getCreatorState, getAppliedVideoFilters, type Action, type AppState } from "../state/state";
 import { TestButton } from "../features/ui/TestButton";
 import { AllCreators, type Creator } from "../state/types";
 import { CreatorRow } from "../features/creators/CreatorRow";
@@ -21,7 +21,7 @@ export function HomePage(props: HomePageProps) {
   const [loadAmount, setLoadAmount] = useState(10);
   const lastLoadHeight = useRef(0);
 
-  const filters = getVideoFilterState(props.state);
+  const filters = getAppliedVideoFilters(props.state);
   const maxColumns = 4;
   const maxRows = 3;
   const maxVideos = maxColumns * maxRows;

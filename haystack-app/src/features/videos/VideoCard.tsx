@@ -17,6 +17,8 @@ import './VideoTags.css'
 import "../labels/Labels.scss"
 import { VideoTags } from "./VideoTags";
 import { CreatorAvatar } from "../creators/CreatorAvatar";
+import { TagAddControl } from "../tags/TagAddControl";
+import { ThumbnailVideoCard } from "./ThumbnailVideoCard";
 
 interface VideoCardProps {
   creator: Creator;
@@ -28,6 +30,7 @@ interface VideoCardProps {
   allTags: VideoTag[];
   creatorTags: VideoTag[];
   displayCreator: boolean;
+  thumbnailOnly?: boolean;
   dispatch: React.ActionDispatch<[action: Action]>;
 }
 
@@ -135,41 +138,45 @@ export function VideoCard( props : VideoCardProps) {
         {props.displayCreator ? renderCreatorRow(props) : <></>}
 
         <VideoTags videoId={props.video.video_id} tags={tags} allTags={props.allTags} activeFilterTags={props.videoFilterState.includeTags} onToggleTagFilter={toggleTagFilter} dispatch={props.dispatch}/>
-        {appliedCreatorTags.length > 0 && (
-          <div className="video-card-creator-tags" role="group" aria-label="Creator tags">
-            <span className="video-card-creator-tags-label">Creator tags</span>
-            <div className="video-tags">
-              {appliedCreatorTags.map((tag) => (
-                <span key={tag.name} className="video-tag creator-tag-chip" style={tagStyle(tag)}>
-                  <button
-                    type="button"
-                    className="video-tag-filter"
-                    aria-pressed={hasTag(props.videoFilterState.includeTags, tag.name)}
-                    title={`${hasTag(props.videoFilterState.includeTags, tag.name) ? "Remove" : "Apply"} ${tag.name} filter`}
-                    onClick={() => toggleTagFilter(tag.name)}
-                  >
-                    {tag.emoji && `${tag.emoji} `}{tag.name}
-                  </button>
-                  <button
-                    type="button"
-                    className="creator-tag-exclude"
-                    aria-label={`Exclude creator tag ${tag.name} from this video`}
-                    title="Exclude from this video"
-                    onClick={() => toggleCreatorTagException(tag.name)}
-                  >×</button>
-                </span>
-              ))}
-            </div>
+        <div className="video-card-creator-tags" role="group" aria-label="Creator tags">
+          <div className="video-tags">
+            {appliedCreatorTags.map((tag) => (
+              <span key={tag.name} className="video-tag creator-tag-chip" style={tagStyle(tag)}>
+                <button
+                  type="button"
+                  className="video-tag-filter"
+                  aria-pressed={hasTag(props.videoFilterState.includeTags, tag.name)}
+                  title={`${hasTag(props.videoFilterState.includeTags, tag.name) ? "Remove" : "Apply"} ${tag.name} filter`}
+                  onClick={() => toggleTagFilter(tag.name)}
+                >
+                  {tag.emoji && `${tag.emoji} `}{tag.name}
+                </button>
+                <button
+                  type="button"
+                  className="creator-tag-exclude"
+                  aria-label={`Exclude creator tag ${tag.name} from this video`}
+                  title="Exclude from this video"
+                  onClick={() => toggleCreatorTagException(tag.name)}
+                >×</button>
+              </span>
+            ))}
+            <TagAddControl
+              assignedTags={props.creatorTags.map(({ name }) => name)}
+              allTags={props.allTags}
+              addLabel="Add a creator tag"
+              inputLabel="New creator tag name"
+              onAdd={(tagName) => props.dispatch({ type: "ADD_CREATOR_TAG", creatorId: props.creator.ucid, tagName })}
+            />
           </div>
-        )}
+        </div>
       </div>
     );
   }
 
   return (
     <div
-      className="video-card"
-      style={{
+      className={props.thumbnailOnly ? "video-card thumbnail-video-card-shell" : "video-card"}
+      style={props.thumbnailOnly ? undefined : {
         background: props.videoLabels.length > 1
           ? `linear-gradient(135deg, ${backgroundColors.join(", ")}) padding-box, linear-gradient(135deg, ${borderColors.join(", ")}) border-box`
           : cardBackground,
@@ -180,27 +187,26 @@ export function VideoCard( props : VideoCardProps) {
       onPointerEnter={hover.onPointerEnter}
       onPointerLeave={hover.onPointerLeave}
     >
+      {props.thumbnailOnly ? (
+        <ThumbnailVideoCard creator={props.creator} video={props.video} />
+      ) : (
+        <div className={isOpen ? "hidden" : ""}>
+          <div className="thumbnail-container">
+            <img className="thumbnail" src={props.video.thumbnail_url} loading="lazy" />
+            <span className="video-duration"> {props.video.timecode} </span>
+          </div>
 
-    <div className={isOpen ? "hidden" : ""}>
-      
-      <div className="thumbnail-container">
-        <img className="thumbnail" 
-          src={props.video.thumbnail_url}
-          loading="lazy" />
+          <p className="video-title clamped">{props.video.title}</p>
+          {props.displayCreator ? renderCreatorRow(props) : <></>}
+        </div>
+      )}
 
-        <span className="video-duration"> {props.video.timecode} </span>
-      </div>
+      {!props.thumbnailOnly && (props.videoLabels.length > 0 || hasComment) && renderVideoLabels(props.videoLabels, hasComment)}
+      {isOpen && renderVideoCardPopover(props, navigate)}
 
-      <p className="video-title clamped">{props.video.title}</p>
-      {props.displayCreator ? renderCreatorRow(props) : <></>}
-    </div>
-
-    { (props.videoLabels.length > 0 || hasComment) && renderVideoLabels(props.videoLabels, hasComment) }
-    { isOpen && renderVideoCardPopover(props, navigate) }
-
-    {commentCardOpen && (
-      <CommentCard creatorId={props.creator.ucid} video={props.video} dispatch={props.dispatch} onClose={closeCommentCard} comment={props.videoState.comment}/>
-    )}
+      {commentCardOpen && (
+        <CommentCard creatorId={props.creator.ucid} video={props.video} dispatch={props.dispatch} onClose={closeCommentCard} comment={props.videoState.comment} />
+      )}
     </div>
   );
 }
