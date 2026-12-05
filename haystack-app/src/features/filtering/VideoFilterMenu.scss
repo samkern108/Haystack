@@ -288,44 +288,59 @@
 
 
 .filter-presets {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 6px;
-  padding: 8px 4px 0;
-  border-bottom: 2px solid var(--color-border);
+  padding: 8px calc(var(--page-gutter) + 4px) 0;
+
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    bottom: 0;
+    height: 8px;
+    background: linear-gradient(to top, rgb(0 0 0 / 12%), transparent);
+    pointer-events: none;
+  }
+
+  .filter-tab:has(.filter-preset[aria-pressed="true"]) {
+    z-index: 2;
+  }
 
   .filter-preset {
     --preset-color: var(--saved-preset-color);
+    --preset-fill: color-mix(in srgb, var(--preset-color) 70%, var(--color-surface));
     position: relative;
     padding: 9px 18px 8px;
-    border: 1px solid color-mix(in srgb, var(--preset-color) 65%, #222);
-    border-bottom: none;
-    border-radius: 12px 12px 0 0;
-    background: color-mix(in srgb, var(--preset-color) 65%, var(--color-background));
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    background:
+      radial-gradient(circle at 1px 1px, rgb(255 255 255 / 16%) 0.4px, transparent 0.9px) 0 0 / 4px 5px,
+      linear-gradient(170deg, color-mix(in srgb, var(--preset-fill) 78%, white), var(--preset-fill));
     color: #20252b;
-    box-shadow: inset 0 4px 0 var(--preset-color);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 14%);
     text-align: left;
     overflow-wrap: anywhere;
     max-width: 260px;
-    transition: padding 120ms, background 120ms;
+    transition: padding 120ms;
   }
 
-  .filter-preset:hover { background: var(--preset-color); }
+  .filter-preset:hover { --preset-fill: var(--preset-color); }
 
   .filter-preset[aria-pressed="true"] {
+    --preset-fill: var(--preset-color);
     padding-top: 14px;
-    background: var(--preset-color);
     font-weight: bold;
-    box-shadow: inset 0 4px 0 rgb(255 255 255 / 40%);
   }
 
   .filter-tab-add {
     border-radius: 10px 10px 0 0;
     padding: 8px 12px;
     background: transparent;
-    border: 1px dashed var(--color-border);
-    border-bottom: none;
+    border: 0;
     font-size: 0.85rem;
   }
 }
@@ -347,9 +362,10 @@
 
 .persistent-video-filters {
   margin-bottom: 8px;
-  padding: 4px 28px 0;
+  padding-block-start: 4px;
   background: var(--color-background);
   background: color-mix(in srgb, var(--color-background-navbar) 50%, var(--color-background));
+  box-shadow: 0 3px 8px rgb(0 0 0 / 8%);
 }
 
 .video-filter-menu.persistent-filter-menu {
@@ -361,7 +377,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  padding: 4px 0;
+  padding: 4px var(--page-gutter);
   border: none;
   background: transparent;
   filter: none;
@@ -391,9 +407,8 @@
 }
 
 @media (max-width: 600px) {
-  .persistent-video-filters { padding-inline: 12px; }
   .video-filter-menu.persistent-filter-menu {
-    padding: 6px 0;
+    padding-block: 6px;
     .tag-filter-row { flex-basis: 100%; }
   }
 }

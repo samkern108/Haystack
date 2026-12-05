@@ -1,4 +1,4 @@
-.tags-page { margin: 24px; text-align: left; max-width: 900px; }
+.tags-page { margin-block: 24px; text-align: left; }
 .tags-page ul { list-style: none; padding: 0; }
 .tags-page .tag-management-children {
   margin: 0;

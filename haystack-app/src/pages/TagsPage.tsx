@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { AppRoutes } from "../features/nav/routes";
 import { canSetTagParent, sameTag, tagStyle } from "../utils/taghelpers";
 import { useState, type ReactElement } from "react";
-import { getVideoCountForTag, type Action, type AppState } from "../state/state";
+import { getVideoCountForTag, type Action, type AppState, type TagKind } from "../state/state";
 import "./TagsPage.css";
 
 type TagEditMode = "rename" | "merge" | "nest";
@@ -72,6 +72,7 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
 
   function renderTag(name: string): ReactElement {
     const children = childrenByParent.get(name) ?? [];
+    const isCommunity = state.communities?.some((community) => community.sourceTag === name);
     return (
       <li key={name}>
         <div className="tag-management-row">
@@ -95,11 +96,18 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
           )}
           <span>{counts[name]} videos</span>
           <div className="tag-management-actions">
-            <label>
-              <input type="checkbox" checked={Boolean(allTags[name].isCollection)}
-                onChange={(event) => dispatch({ type: "SET_TAG_COLLECTION", tagName: name, isCollection: event.target.checked })} />
-              Collection
-            </label>
+            <select
+              aria-label={`Type for ${name}`}
+              value={isCommunity ? "community" : allTags[name].isCollection ? "collection" : "neither"}
+              onChange={(event) => {
+                const kind = event.target.value as TagKind;
+                dispatch({ type: "SET_TAG_KIND", tagName: name, kind, communityId: kind === "community" ? crypto.randomUUID() : undefined });
+              }}
+            >
+              <option value="neither">Neither</option>
+              <option value="collection">Collection</option>
+              <option value="community">Community</option>
+            </select>
             <EmojiPicker
               tagName={name}
               value={allTags[name].emoji}

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { tagStyle } from "../../utils/taghelpers";
 import { getTagByName, type Action, type AppState } from "../../state/state";
 import { AppRoutes } from "../nav/routes";
-import { CreatorTagForm } from "./CreatorTagForm";
+import { TagAddControl } from "../tags/TagAddControl";
 
 interface CreatorTagsProps {
   creatorId: string;
@@ -36,7 +36,13 @@ export function CreatorTags({ creatorId, state, dispatch }: CreatorTagsProps) {
             </span>
           );
         })}
-        <CreatorTagForm creatorId={creatorId} assignedTags={tags} allTags={Object.values(state.videoTagState.allTags)} dispatch={dispatch} />
+        <TagAddControl
+          assignedTags={tags}
+          allTags={Object.values(state.videoTagState.allTags)}
+          addLabel="Add a creator tag"
+          inputLabel="New creator tag name"
+          onAdd={(tagName) => dispatch({ type: "ADD_CREATOR_TAG", creatorId, tagName })}
+        />
       </div>
     </section>
   );

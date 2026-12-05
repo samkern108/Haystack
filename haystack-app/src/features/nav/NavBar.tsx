@@ -8,6 +8,8 @@ import { useTheme } from "../../hooks/useTheme";
 import './NavBar.scss';
 import { PlaylistFilters } from "../filtering/PlaylistFilters";
 
+const filterPresetsEnabled = false;
+
 interface NavBarProps {
   profileId: string;
   filterPresets: FilterPreset[];
@@ -69,8 +71,6 @@ export function NavBar(props: NavBarProps) {
 
         <NavLink to="/collections" className={({ isActive }) => isActive ? "active" : ""}>Collections</NavLink>
 
-        <NavLink to={AppRoutes.COMMUNITIES} className={({ isActive }) => isActive ? "active" : ""}>Communities</NavLink>
-
         <NavLink to="/tags" className={({ isActive }) => isActive ? "active" : ""}>Tags</NavLink>
 
         <NavLink to="/about" className={({ isActive }) => isActive ? "active" : ""}>
@@ -128,7 +128,7 @@ export function NavBar(props: NavBarProps) {
         </NavLink>
       </div>
     </div>
-        <VideoFilterMenu showFilterPresets={!videoPage && !creatorPage} videoFiltersPaused={props.videoFiltersPaused} filterPresets={props.filterPresets} activeFilterPresetId={props.activeFilterPresetId} videoFilterState={props.videoFilterState} videoTagState={props.videoTagState} creatorStates={props.creatorStates} dispatch={props.dispatch} />
+        <VideoFilterMenu showFilterPresets={filterPresetsEnabled && !videoPage && !creatorPage} videoFiltersPaused={props.videoFiltersPaused} filterPresets={props.filterPresets} activeFilterPresetId={props.activeFilterPresetId} videoFilterState={props.videoFilterState} videoTagState={props.videoTagState} creatorStates={props.creatorStates} dispatch={props.dispatch} />
     </header>
   );
 }

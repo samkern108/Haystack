@@ -36,7 +36,8 @@ export function includedTagExpression(tags: string[], operators?: TagOperator[],
 }
 
 export function tagGroupingRanges(tags: string[], operators?: TagOperator[], order?: number[]): [number, number][] {
-  if (tags.slice(1).every((_, index) => tagOperator(operators, index) === "and")) return [];
+  const firstOperator = tagOperator(operators, 0);
+  if (tags.slice(1).every((_, index) => tagOperator(operators, index) === firstOperator)) return [];
   const ranges: [number, number][] = [];
   function visit(node: TagExpression, root = false): [number, number] {
     if ("index" in node) return [node.index, node.index];

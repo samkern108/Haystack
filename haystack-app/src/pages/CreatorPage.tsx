@@ -4,7 +4,7 @@ import { AllCreators } from "../state/types";
 import { VideoGrid } from "../features/videos/VideoGrid";
 import { CreatorActions } from "../features/creators/CreatorActions";
 import { CreatorTags } from "../features/creators/CreatorTags";
-import { CommunityLinks } from "../features/communities/CommunityLinks";
+import { SimilarCreators } from "../features/creators/SimilarCreators";
 import { AppRoutes } from "../features/nav/routes";
 import { getChannelURL } from "../utils/creatorhelpers";
 import { filterVideosForCreator } from "../utils/videohelpers";
@@ -60,15 +60,16 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
         <img src={creator.avatar.url} alt={creator.name} />
         <div>
           <h1>{creator.name}</h1>
-          <p>{creator.handle}</p>
-          <a href={getChannelURL(creator.ucid)} target="_blank" rel="noopener noreferrer">
-            View YouTube channel
-          </a>
+          <p>
+            <a href={getChannelURL(creator.ucid)} target="_blank" rel="noopener noreferrer">
+              {creator.handle}
+            </a>
+          </p>
           <CreatorActions creatorId={creator.ucid} creatorState={creatorState} dispatch={dispatch} />
         </div>
       </header>
       <CreatorTags key={creator.ucid} creatorId={creator.ucid} state={state} dispatch={dispatch} />
-      <CommunityLinks communities={(state.communities ?? []).filter((community) => community.creatorIds.includes(creator.ucid))} />
+      <SimilarCreators key={creator.ucid} creatorId={creator.ucid} state={state} dispatch={dispatch} />
       <section aria-labelledby="creator-videos-heading">
         <h2 id="creator-videos-heading">Videos</h2>
         {videoIds.length === 0 ? <p>No videos match your current filters.</p> : (

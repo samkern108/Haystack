@@ -1,5 +1,4 @@
 import { describeTagFilters } from "../../utils/tagfilterlogic";
-import { EmojiPicker } from "../tags/EmojiPicker";
 import { useId, useState, type CSSProperties } from "react";
 
 import "./VideoFilterMenu.scss";
@@ -25,7 +24,6 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [presetColor, setPresetColor] = useState("#8bbde0");
-  const [presetEmoji, setPresetEmoji] = useState("");
 
   const matchesExistingPreset = props.filterPresets.some((preset) => matchesFilterPreset(props.videoFilterState, preset.filters));
 
@@ -147,10 +145,6 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
               tagsState={props.videoTagState}
               creatorStates={props.creatorStates} />
           </div>
-          <TagFilterExplanation text={describeTagFilters(
-            props.videoFilterState.includeTags, props.videoFilterState.excludeTags,
-            props.videoFilterState.includeTagOperators, props.videoFilterState.includeTagOrder
-          )} />
         </div>
         {props.showFilterPresets !== false && (
           <div className="filter-presets" role="group" aria-label="Saved filters">
@@ -180,9 +174,8 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
               <form className="filter-tab-editor" aria-label="Save filter preset" onSubmit={(event) => {
                 event.preventDefault();
                 if (!presetName.trim()) return;
-                props.dispatch({ type: "SAVE_FILTER_PRESET", id: crypto.randomUUID(), name: presetName, color: presetColor, emoji: presetEmoji });
+                props.dispatch({ type: "SAVE_FILTER_PRESET", id: crypto.randomUUID(), name: presetName, color: presetColor });
                 setPresetName("");
-                setPresetEmoji("");
                 setIsSaving(false);
               }}>
                 <input
@@ -194,14 +187,13 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
                   required
                 />
                 <input type="color" className="filter-tab-color" aria-label="Filter tab color" title="Tab color" value={presetColor} onChange={(event) => setPresetColor(event.target.value)} />
-                <EmojiPicker tagName="filter tab" value={presetEmoji} onChange={setPresetEmoji} />
                 <button type="submit" className="filter-save-icon" aria-label="Save filter" title="Save filter" disabled={!presetName.trim()}>
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
                     <path d="M4 3h13l4 4v14H3V3Z" />
                     <path d="M7 3v6h9V3M7 21v-8h10v8M13 4v3" />
                   </svg>
                 </button>
-                <button type="button" className="filter-save-icon" aria-label="Cancel saving filter" title="Cancel" onClick={() => { setIsSaving(false); setPresetName(""); setPresetEmoji(""); }}>
+                <button type="button" className="filter-save-icon" aria-label="Cancel saving filter" title="Cancel" onClick={() => { setIsSaving(false); setPresetName(""); }}>
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                     <path d="m6 6 12 12M18 6 6 18" />
                   </svg>

@@ -2,9 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CreatorAvatar } from "../features/creators/CreatorAvatar";
 import { AppRoutes } from "../features/nav/routes";
-import type { Action, AppState, Community } from "../state/state";
+import { getCommunityCreatorIds, type Action, type AppState, type Community } from "../state/state";
 import { AllCreators } from "../state/types";
-import { sameTag } from "../utils/taghelpers";
+import { hasTag, sameTag } from "../utils/taghelpers";
 import "./CommunitiesPage.css";
 
 interface CommunitiesPageProps {
@@ -58,14 +58,17 @@ export function CommunitiesPage({ state, dispatch }: CommunitiesPageProps) {
 
       {communities.length ? (
         <ul className="community-directory">
-          {[...communities].sort((a, b) => a.name.localeCompare(b.name)).map((community) => (
-            <li key={community.id}>
-              <Link to={AppRoutes.community(community.id)}>
-                <strong>{community.name}</strong>
-                <span>{community.creatorIds.length === 1 ? "1 creator" : `${community.creatorIds.length} creators`}</span>
-              </Link>
-            </li>
-          ))}
+          {[...communities].sort((a, b) => a.name.localeCompare(b.name)).map((community) => {
+            const count = getCommunityCreatorIds(state, community).length;
+            return (
+              <li key={community.id}>
+                <Link to={AppRoutes.community(community.id)}>
+                  <strong>{community.name}</strong>
+                  <span>{count === 1 ? "1 creator" : `${count} creators`}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       ) : <p>No communities yet.</p>}
     </main>
@@ -73,14 +76,15 @@ export function CommunitiesPage({ state, dispatch }: CommunitiesPageProps) {
 }
 
 function CommunityDetail({ community, state, dispatch }: CommunitiesPageProps & { community: Community }) {
-  const creatorIds = new Set(community.creatorIds);
+  const members = getCommunityCreatorIds(state, community);
+  const creatorIds = new Set(members);
   const tagNames = new Set(community.tagNames);
   const { allTags } = state.videoTagState;
   const availableCreators = catalogCreators
     .filter(({ ucid }) => !creatorIds.has(ucid))
     .map(({ ucid, name, handle }) => ({ value: ucid, label: `${name} (${handle})` }));
   const availableTags = Object.keys(allTags)
-    .filter((name) => !tagNames.has(name))
+    .filter((name) => !tagNames.has(name) && name !== community.sourceTag)
     .sort((a, b) => a.localeCompare(b))
     .map((name) => ({ value: name, label: name }));
 
@@ -89,16 +93,18 @@ function CommunityDetail({ community, state, dispatch }: CommunitiesPageProps & 
       <h1>{community.name}</h1>
       <section aria-labelledby="community-creators">
         <h2 id="community-creators">Creators</h2>
+        {community.sourceTag && <p>Includes creators tagged <Link to={AppRoutes.tag(community.sourceTag)}>{community.sourceTag}</Link>.</p>}
         <CommunityPicker
           label="Creator"
           actionLabel="Add creator"
           options={availableCreators}
           onAdd={(creatorId) => dispatch({ type: "SET_COMMUNITY_CREATOR", communityId: community.id, creatorId, included: true })}
         />
-        {community.creatorIds.length ? (
+        {members.length ? (
           <ul className="community-members">
-            {community.creatorIds.map((creatorId) => {
+            {members.map((creatorId) => {
               const creator = Object.hasOwn(AllCreators, creatorId) ? AllCreators[creatorId] : undefined;
+              const tagged = community.sourceTag && hasTag(state.creatorStates[creatorId]?.tags ?? [], community.sourceTag);
               return (
                 <li key={creatorId}>
                   {creator ? (
@@ -107,11 +113,11 @@ function CommunityDetail({ community, state, dispatch }: CommunitiesPageProps & 
                       {creator.name}
                     </Link>
                   ) : <span>Unavailable creator ({creatorId})</span>}
-                  <button
+                  {community.creatorIds.includes(creatorId) ? <button
                     type="button"
-                    aria-label={`Remove ${creator?.name ?? creatorId} from ${community.name}`}
+                    aria-label={tagged ? `Remove manual membership for ${creator?.name ?? creatorId}` : `Remove ${creator?.name ?? creatorId} from ${community.name}`}
                     onClick={() => dispatch({ type: "SET_COMMUNITY_CREATOR", communityId: community.id, creatorId, included: false })}
-                  >Remove</button>
+                  >{tagged ? "Remove manual membership" : "Remove"}</button> : <span>Tagged</span>}
                 </li>
               );
             })}

@@ -1,4 +1,5 @@
 import { VideoCard } from "./VideoCard";
+import type { CSSProperties } from "react";
 import { type AppState, type Action, initialState, getVideoState, getVideoLabels, getTagsForVideo, getTagsForCreator } from "../../state/state";
 import { getCreatorById } from "../../utils/creatorhelpers";
 import '../videos/VideoCard.css'
@@ -22,9 +23,7 @@ interface VideoGridProps {
 export function VideoGrid( props : VideoGridProps) {
     return (
         <div className={props.thumbnailOnly ? "video-grid profile-video-grid" : "video-grid"}
-            style={props.thumbnailOnly ? undefined : {
-                gridTemplateColumns: `repeat(${props.maxColumns}, minmax(0, 1fr))`,
-            }}
+            style={{ "--video-grid-columns": props.maxColumns } as CSSProperties}
         >
         {props.videoIds
             .slice(0, props.maxColumns * props.maxRows)

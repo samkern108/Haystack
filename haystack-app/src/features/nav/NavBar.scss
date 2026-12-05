@@ -11,7 +11,8 @@
   display: flex;
   align-items: center;
 
-  padding: 13px 28px;
+  padding-block: 13px;
+  padding-inline: var(--page-gutter);
 
   background: var(--color-background-navbar);
   border-bottom: 1px solid var(--color-shadow);
@@ -23,6 +24,17 @@
   display: flex;
   gap: 1rem;
   align-items: center;
+  min-width: 0;
+}
+
+.nav-bar .buttons-bar > form {
+  min-width: 0;
+}
+
+.nav-bar input[type="search"] {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-inline: 0;
 }
 
 .nav-bar .theme-toggle {
@@ -117,7 +129,7 @@
 }
 .nav-bar h1 { margin: 0; }
 
-@media (max-width: 1050px) {
+@media (max-width: 1350px) {
   .nav-bar {
     flex-wrap: wrap;
     gap: 8px;

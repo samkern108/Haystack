@@ -50,7 +50,7 @@ export function TagPage({ state, dispatch }: TagPageProps) {
               </ul>
             ) : <p>No creators with this tag yet.</p>}
           </details>
-          <CommunityLinks communities={(state.communities ?? []).filter((community) => community.tagNames.includes(tag.name))} />
+          <CommunityLinks communities={(state.communities ?? []).filter((community) => community.sourceTag === tag.name || community.tagNames.includes(tag.name))} />
           <p>{videos.length === 1 ? "1 video" : `${videos.length} videos`}</p>
           {videos.length > 0 ? (
             <VideoGrid

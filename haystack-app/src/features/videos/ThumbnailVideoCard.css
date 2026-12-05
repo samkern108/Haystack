@@ -28,6 +28,7 @@
 }
 
 .video-card.thumbnail-video-card-shell {
+  --video-card-inset: 0px;
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -40,12 +41,14 @@
   z-index: 10;
 }
 
-.thumbnail-video-card-shell .video-card-popover {
-  box-sizing: border-box;
-  top: -6px;
-  left: -6px;
-  width: calc(100% + 12px);
-  min-height: calc(100% + 12px);
+.thumbnail-video-card-shell .video-card-popover .thumbnail-container {
+  aspect-ratio: 16 / 9;
+}
+
+.thumbnail-video-card-shell .video-card-popover .thumbnail {
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
 }
 
 .thumbnail-video-card-shell .comment-card {

@@ -1,5 +1,5 @@
 .profile-page {
-  margin: 24px;
+  margin-block: 24px;
   text-align: left;
 }
 
@@ -10,7 +10,6 @@
 .profile-page .collection-list {
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  max-width: 1000px;
 }
 
 .profile-page .collection-card {
@@ -23,11 +22,10 @@
   margin-top: 12px;
 }
 
-.profile-video-grid {
+.video-grid.profile-video-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
   gap: 16px;
-  max-width: 1000px;
 }
 
 .new-collection-form {

@@ -1,6 +1,6 @@
 #video-page {
   gap: .5rem;
-  padding: 2rem;
+  padding-block: 2rem;
 
   #video-player {
     width: 100%;
@@ -8,6 +8,8 @@
 
   #video-header {
     display:flex;
+    flex-wrap: wrap;
+    gap: .5rem;
     width: 100%;
     justify-content: space-between;
     align-items: center;

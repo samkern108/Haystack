@@ -56,8 +56,8 @@
   background:
     repeating-linear-gradient(
       to bottom,
-      var(--color-background) 0,
-      var(--color-background) calc(1lh - 1px),
+      var(--lined-paper-fill, var(--color-background)) 0,
+      var(--lined-paper-fill, var(--color-background)) calc(1lh - 1px),
       var(--color-background-emphasis) calc(1lh - 1px),
       var(--color-background-emphasis) 1lh
     );

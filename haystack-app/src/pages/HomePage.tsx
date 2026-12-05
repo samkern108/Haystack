@@ -175,9 +175,7 @@ export function HomePage(props: HomePageProps) {
   }
 
   return (
-    <div className="video-grid-container" 
-      // Minwidth calculation to prevent videos from displaying over each other on smaller window sizes.
-      style={{ minWidth: `calc(${maxColumns} * (10px + var(--video-card-width)))` }}>
+    <div className="video-grid-container">
       { renderVideoGrid() }
     </div>
   );

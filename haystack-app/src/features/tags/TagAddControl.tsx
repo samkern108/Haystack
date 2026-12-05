@@ -12,7 +12,7 @@ interface TagAddControlProps {
 }
 
 export function TagAddControl({
-  assignedTags, allTags, onAdd, addLabel = "Add a tag", inputLabel = "New tag name",
+  assignedTags, allTags, onAdd, addLabel = "Add a video tag", inputLabel = "New tag name",
 }: TagAddControlProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [query, setQuery] = useState("");

@@ -13,6 +13,12 @@ export function useDelayedHover(delay = 1000, exitDelay = delay) {
 
   function onPointerLeave() {
     if (timer.current !== null) clearTimeout(timer.current);
+    if (exitDelay === 0) {
+      timer.current = null;
+      setHovered(false);
+      return;
+    }
+
     timer.current = window.setTimeout(() => {
       setHovered(false);
     }, exitDelay);

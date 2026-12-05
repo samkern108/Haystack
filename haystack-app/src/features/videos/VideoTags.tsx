@@ -35,7 +35,7 @@ export function VideoTags(props: VideoTagsProps) {
           <button
             type="button"
             className="video-tag-remove"
-            aria-label={`Remove video tag ${tag.name}`}
+            aria-label={`Remove tag ${tag.name} (from this video, not from the creator)`}
             title="Remove from this video"
             onClick={() => props.dispatch({
               type: "UPDATE_TAGS_FOR_VIDEO",

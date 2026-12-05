@@ -1,8 +1,17 @@
 .video-grid {
+  --grid-gap: 1rem;
+  --grid-column-count: var(--video-grid-columns, 4);
+  --grid-column-width: calc((100% - (var(--grid-column-count) - 1) * var(--grid-gap)) / var(--grid-column-count));
   display: grid;
-  gap: 1rem;
+  gap: var(--grid-gap);
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 235px), var(--grid-column-width)), 1fr));
+}
+
+.video-grid > .video-card {
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .video-grid-container {
-  margin: 12px;
+  margin-block: 12px;
 }

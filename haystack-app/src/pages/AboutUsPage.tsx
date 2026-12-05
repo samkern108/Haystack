@@ -22,7 +22,7 @@ export function AboutUsPage() {
     <section className="form-section">
       <h1>We believe that</h1>  
         
-          <ul className="lined-paper relative">
+          <ul className="lined-paper relative about-checklist" role="list">
             <li>Art should be human</li>
             <li>Our time should be respected</li>
             <li>Sensationalism is cheap</li>
@@ -51,7 +51,7 @@ export function AboutUsPage() {
       <article>
         <h2>What we're looking for</h2>
         <p>We prioritize creators who:</p>
-        <ul className="lined-paper relative small">
+        <ul className="lined-paper relative small about-checklist" role="list">
           <li>Demonstrate a commitment to quality and originality</li>
           <li>Have a clear and authentic voice</li>
         </ul>
@@ -62,7 +62,7 @@ export function AboutUsPage() {
       <article>
         <h2>Disqualifying Criteria</h2>
         <p>A creator may be excluded or removed if they:</p>
-        <ul className="lined-paper relative small">
+        <ul className="lined-paper relative small about-checklist about-checklist-disqualifying" role="list">
           <li>Utilize AI-generated visuals, audio, or text</li>
           <li>Plagiarize or duplicate content</li>
           <li>Spread dis/misinformation</li>

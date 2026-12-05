@@ -3,11 +3,64 @@
   background: var(--color-background);
   color: var(--color-text);
 
-  padding: 12px 48px;
+  padding-block: 12px;
 }
 
-.form-section strong {
+.form-page .lined-paper {
+  --lined-paper-fill: #fff;
+  color: #202020;
+}
+
+.form-page strong {
   color: var(--color-accent);
+}
+
+.about-checklist {
+  list-style: none;
+}
+
+.about-checklist > li {
+  position: relative;
+  padding-inline-start: 1.65em;
+}
+
+.about-checklist > li::before,
+.about-checklist > li::after {
+  content: "";
+  position: absolute;
+  top: 0.5lh;
+}
+
+.about-checklist > li::before {
+  inset-inline-start: 0;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  background: #39714e;
+  transform: translateY(-50%);
+}
+
+.about-checklist > li::after {
+  inset-inline-start: 0.575em;
+  width: 0.28em;
+  height: 0.52em;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -60%) rotate(45deg);
+}
+
+.about-checklist-disqualifying > li::before {
+  background: #ad3940;
+}
+
+.about-checklist-disqualifying > li::after {
+  width: 0.58em;
+  height: 0.58em;
+  border: 0;
+  background:
+    linear-gradient(45deg, transparent 42%, white 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, white 42% 58%, transparent 58%);
+  transform: translate(-50%, -50%);
 }
 
 .form-section {
@@ -104,10 +157,6 @@ ul {
 
   font-size: 1.05rem;
   line-height: 1.75;
-}
-
-.qa-item strong {
-  color: var(--color-accent);
 }
 
 

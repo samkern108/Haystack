@@ -78,6 +78,8 @@ try {
 
   assert.deepEqual(tagGroupingRanges(tags, ['and', 'and']), []);
   assert.deepEqual(tagGroupingRanges(tags, ['and', 'and'], [1, 0]), []);
+  assert.deepEqual(tagGroupingRanges(tags, ['or', 'or'], [1, 0]), []);
+  assert.deepEqual(tagGroupingRanges(tags), []);
 
   // Toggling the right-hand connector groups B OR C, overriding AND precedence.
   assert.deepEqual(tagGroupingRanges(tags, ['and', 'or'], [1]), [[1, 2]]);

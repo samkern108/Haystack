@@ -58,6 +58,7 @@ export default function App({ profileId }: { profileId: string }) {
     <div>
       <InnertubeContext value={innertube}>
         <NavBar profileId={profileId} videoFiltersPaused={state.videoFiltersPaused ?? false} filterPresets={state.filterPresets ?? []} activeFilterPresetId={state.activeFilterPresetId} videoFilterState={getVideoFilterState(state)} videoTagState={state.videoTagState} creatorStates={state.creatorStates} dispatch={dispatch} />
+        <div className="page-content">
           <Routes>
             <Route path={AppRoutes.COLLECTIONS} element={<CollectionsPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.COMMUNITIES} element={<CommunitiesPage state={state} dispatch={dispatch} />} />
@@ -73,8 +74,9 @@ export default function App({ profileId }: { profileId: string }) {
             <Route path={AppRoutes.SEARCH} element={<SearchPage/>} />
             <Route path={AppRoutes.PROFILE} element={<Navigate to={AppRoutes.profile(profileId)} replace />} />
             <Route path={AppRoutes.USER_PROFILE} element={<UserProfilePage localProfileId={profileId} state={state} dispatch={dispatch} />} />
-          </Routes> 
-        </InnertubeContext>
-      </div>
+          </Routes>
+        </div>
+      </InnertubeContext>
+    </div>
   );
 }

@@ -102,9 +102,14 @@ export interface Community {
   name: string;
   creatorIds: string[];
   tagNames: string[];
+  sourceTag?: string;
+  createdFromTag?: boolean;
 }
 
+export type TagKind = "neither" | "collection" | "community";
+
 export interface AppState {
+  similarCreatorPairs?: [string, string][];
   communities?: Community[];
   filterPresets?: FilterPreset[];
   activeFilterPresetId?: string;
@@ -122,6 +127,7 @@ export interface AppState {
 ------------------------------ */
 
 export type Action =
+  | { type: "SET_SIMILAR_CREATOR"; creatorId: string; similarCreatorId: string; included: boolean }
   | { type: "CREATE_COMMUNITY"; id: string; name: string }
   | { type: "SET_COMMUNITY_CREATOR"; communityId: string; creatorId: string; included: boolean }
   | { type: "SET_COMMUNITY_TAG"; communityId: string; tagName: string; included: boolean }
@@ -129,7 +135,7 @@ export type Action =
   | { type: "REMOVE_TAG"; tagName: string }
   | { type: "SET_TAG_PARENT"; tagName: string; parentName?: string }
   | { type: "CREATE_COLLECTION"; name: string; color: string }
-  | { type: "SET_TAG_COLLECTION"; tagName: string; isCollection: boolean }
+  | { type: "SET_TAG_KIND"; tagName: string; kind: TagKind; communityId?: string }
   | { type: "SET_TAG_EMOJI"; tagName: string; emoji: string }
   | { type: "RENAME_TAG" | "MERGE_TAG"; source: string; target: string }
   | { type: "SAVE_FILTER_PRESET"; id: string; name: string; color?: string; emoji?: string }
@@ -276,6 +282,12 @@ export function getCreatorState(state: AppState, creatorId: string): CreatorStat
   return state.creatorStates?.[creatorId] ?? { followed: false, favorite: false, videoStates: {} };
 }
 
+export function getSimilarCreatorIds(state: AppState, creatorId: string): string[] {
+  return (state.similarCreatorPairs ?? []).flatMap(([first, second]) =>
+    first === creatorId ? [second] : second === creatorId ? [first] : []
+  );
+}
+
 export function getVideoState(state: AppState, creatorId: string, videoId: string): VideoState | undefined {
   return state.creatorStates?.[creatorId]?.videoStates?.[videoId] ?? undefined;
 }
@@ -384,8 +396,38 @@ function toggleVideoInPlaylist(
    REDUCER
 ------------------------------ */
 
+function detachCommunityTag(communities: Community[], tagName: string): Community[] {
+  return communities.flatMap((community) => {
+    if (community.sourceTag !== tagName) return [community];
+    if (community.createdFromTag && !community.creatorIds.length && !community.tagNames.length) return [];
+    return [{ ...community, sourceTag: undefined, createdFromTag: undefined }];
+  });
+}
+
+export function getCommunityCreatorIds(state: AppState, community: Community): string[] {
+  const { sourceTag } = community;
+  if (!sourceTag) return community.creatorIds;
+
+  const taggedIds = Object.keys(AllCreators).filter((id) =>
+    hasTag(state.creatorStates[id]?.tags ?? [], sourceTag)
+  );
+  return [...new Set([...community.creatorIds, ...taggedIds])];
+}
+
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case "SET_SIMILAR_CREATOR": {
+      const { creatorId, similarCreatorId, included } = action;
+      if (creatorId === similarCreatorId) return state;
+      if (included && !(Object.hasOwn(AllCreators, creatorId) && Object.hasOwn(AllCreators, similarCreatorId))) return state;
+
+      const pair: [string, string] = creatorId < similarCreatorId
+        ? [creatorId, similarCreatorId] : [similarCreatorId, creatorId];
+      const links = state.similarCreatorPairs ?? [];
+      const matches = ([first, second]: [string, string]) => first === pair[0] && second === pair[1];
+      if (links.some(matches) === included) return state;
+      return { ...state, similarCreatorPairs: included ? [...links, pair] : links.filter((link) => !matches(link)) };
+    }
     case "CREATE_COMMUNITY": {
       const communities = state.communities ?? [];
       const name = action.name.trim();
@@ -451,20 +493,39 @@ export function reducer(state: AppState, action: Action): AppState {
           }])),
         }])),
         videoFilterStates: cleanFilters(getVideoFilterState(state)),
-        communities: state.communities?.map((community) => ({ ...community, tagNames: remove(community.tagNames) })),
+        communities: state.communities && detachCommunityTag(
+          state.communities.map((community) => ({ ...community, tagNames: remove(community.tagNames) })), action.tagName
+        ),
         filterPresets: state.filterPresets?.map((preset) => ({ ...preset, filters: cleanFilters(preset.filters) })),
       };
     }
-    case "SET_TAG_COLLECTION": {
-      const tag = state.videoTagState.allTags[action.tagName];
-      if (!tag) return state;
+    case "SET_TAG_KIND": {
+      const { tagName, kind, communityId } = action;
+      const { allTags } = state.videoTagState;
+      if (!Object.hasOwn(allTags, tagName)) return state;
+
+      let communities = state.communities ?? [];
+      if (kind !== "community") {
+        communities = detachCommunityTag(communities, tagName);
+      } else if (!communities.some((community) => community.sourceTag === tagName)) {
+        const existing = communities.find((community) => !community.sourceTag && sameTag(community.name, tagName));
+        if (existing) {
+          communities = communities.map((community) => community.id === existing.id ? { ...community, sourceTag: tagName } : community);
+        } else {
+          if (!communityId || communities.some((community) => community.id === communityId)) return state;
+          communities = [...communities, {
+            id: communityId, name: tagName, creatorIds: [], tagNames: [], sourceTag: tagName, createdFromTag: true,
+          }];
+        }
+      }
       return {
         ...state,
+        communities,
         videoTagState: {
           ...state.videoTagState,
           allTags: {
-            ...state.videoTagState.allTags,
-            [action.tagName]: { ...tag, isCollection: action.isCollection },
+            ...allTags,
+            [tagName]: { ...allTags[tagName], isCollection: kind === "collection" },
           },
         },
       };
@@ -518,6 +579,16 @@ export function reducer(state: AppState, action: Action): AppState {
           : target;
         updatedTags[name] = { ...tag, parentName };
       }
+      let communities = state.communities?.map((community) => ({ ...community, tagNames: replace(community.tagNames) }));
+      if (communities) {
+        communities = targetExists
+          ? detachCommunityTag(communities, source)
+          : communities.map((community) => community.sourceTag === source ? {
+            ...community,
+            sourceTag: target,
+            name: community.createdFromTag ? target : community.name,
+          } : community);
+      }
 
       return {
         ...state,
@@ -546,7 +617,7 @@ export function reducer(state: AppState, action: Action): AppState {
           }];
         })),
         videoFilterStates: replaceFilters(getVideoFilterState(state)),
-        communities: state.communities?.map((community) => ({ ...community, tagNames: replace(community.tagNames) })),
+        communities,
         filterPresets: state.filterPresets?.map((preset) => ({ ...preset, filters: replaceFilters(preset.filters) })),
       };
     }
