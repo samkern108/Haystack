@@ -74,24 +74,30 @@
 
 .video-card-title-row {
   --comment-button-size: 34px;
-  --title-margin: 8px;
+  --title-margin: 4px;
   display: grid;
-  grid-template-columns: var(--comment-button-size) minmax(0, 1fr) var(--comment-button-size);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: var(--comment-button-size);
   margin: var(--title-margin);
+  margin-inline: calc(var(--title-margin) + 2px);
 }
 
 .video-card-popover .video-card-title-row {
+  grid-template-columns: var(--comment-button-size) minmax(0, 1fr) var(--comment-button-size);
   margin-inline: 0;
 }
 
-.video-title {
+.video-card-popover .video-title {
   grid-column: 2;
+}
+
+.video-title {
   margin: 0;
   padding: 0;
   font-weight: 600;
+  line-height: 1.25;
   text-align: center;
   border-radius: 8px;
   min-width: 0;
