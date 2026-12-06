@@ -4,7 +4,7 @@ import { CollectionList, getCollections } from "../features/collections/Collecti
 import { AppRoutes } from "../features/nav/routes";
 import { VideoGrid } from "../features/videos/VideoGrid";
 import { getPlaylistState, type Action, type AppState } from "../state/state";
-import { hasTag } from "../utils/taghelpers";
+import { hasQuotationMarks, hasTag } from "../utils/taghelpers";
 import "./UserProfilePage.css";
 
 interface UserProfilePageProps {
@@ -72,7 +72,8 @@ function NewCollectionForm({ tagNames, dispatch }: { tagNames: string[]; dispatc
   const [color, setColor] = useState("#527485");
   const [isCreating, setIsCreating] = useState(false);
   const duplicate = hasTag(tagNames, name);
-  const canCreate = Boolean(name.trim()) && !duplicate;
+  const containsQuotes = hasQuotationMarks(name);
+  const canCreate = Boolean(name.trim()) && !duplicate && !containsQuotes;
 
   function createCollection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,7 +91,7 @@ function NewCollectionForm({ tagNames, dispatch }: { tagNames: string[]; dispatc
     <form className="new-collection-form" onSubmit={createCollection}>
       <label>
         Collection name
-        <input autoFocus required value={name} onChange={(event) => setName(event.target.value)} aria-invalid={duplicate} />
+        <input autoFocus required value={name} onChange={(event) => setName(event.target.value)} aria-invalid={duplicate || containsQuotes} />
       </label>
       <label>
         Color
@@ -98,7 +99,9 @@ function NewCollectionForm({ tagNames, dispatch }: { tagNames: string[]; dispatc
       </label>
       <button type="submit" disabled={!canCreate}>Create collection</button>
       <button type="button" onClick={() => setIsCreating(false)}>Cancel</button>
-      {duplicate && <p role="alert">A tag with this name already exists.</p>}
+      {(containsQuotes || duplicate) && (
+        <p role="alert">{containsQuotes ? "Tag names cannot contain quotation marks." : "A tag with this name already exists."}</p>
+      )}
     </form>
   );
 }

@@ -1,12 +1,9 @@
-import { CreatorActions } from "./CreatorActions";
+import { CreatorActionsPopover } from "./CreatorActionsPopover";
+import { CreatorAvatar } from "./CreatorAvatar";
 import type { Action, CreatorState } from "../../state/state";
-import { useDelayedHover } from "../../utils/hoverlogic";
 import type { Creator } from "../../state/types";
 import { getChannelURL } from "../../utils/creatorhelpers";
-import "./CreatorRow.css"
-import "../ui/styles/LinedPaper.scss"
-
-// TODO(sam): Add a little heart / star / x to the side of a creator's name!
+import "./CreatorRow.css";
 
 interface CreatorInfoProps {
   creator: Creator;
@@ -14,47 +11,15 @@ interface CreatorInfoProps {
   dispatch: React.ActionDispatch<[action: Action]>;
 }
 
-export function CreatorInfo(props: CreatorInfoProps) {
-  const hover = useDelayedHover(50);
-
-  console.log('loading creator ' + props.creator.ucid);
-
+export function CreatorInfo({ creator, creatorState, dispatch }: CreatorInfoProps) {
   return (
-    <div
-      className="creator-info"
-      onPointerEnter={hover.onPointerEnter}
-      onPointerLeave={hover.onPointerLeave}
-    >
-      <img className="creator-avatar" 
-        src={props.creator.avatar.url} 
-        alt={props.creator.name} 
-        loading="lazy" />
-
-      <h2>{props.creator.name}</h2>
-
-      {hover.hovered && (
-        <div className="creator-popover">
-          <a
-            href={getChannelURL(props.creator.ucid)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <img
-              className="creator-avatar"
-              src={props.creator.avatar.url}
-              alt={props.creator.name}
-              loading="lazy"
-            />
-            <h2>{props.creator.name}</h2>
-          </a>
-
-          <CreatorActions
-            creatorId={props.creator.ucid}
-            creatorState={props.creatorState}
-            dispatch={props.dispatch}
-          />
-        </div>
-      )}
+    <div className="creator-info">
+      <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={creatorState} dispatch={dispatch}>
+        <a className="creator-info-link" href={getChannelURL(creator.ucid)} target="_blank" rel="noreferrer">
+          <CreatorAvatar url={creator.avatar.url} name="" />
+          <h2>{creator.name}</h2>
+        </a>
+      </CreatorActionsPopover>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { CreatorActionsPopover } from "../features/creators/CreatorActionsPopover";
+import { getCreatorState, type Action, type AppState } from "../state/state";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CreatorAvatar } from "../features/creators/CreatorAvatar";
@@ -9,19 +11,24 @@ import "./SearchPage.css";
 const catalog = Object.values(AllCreators);
 const videoPageSize = 24;
 
-export function SearchPage() {
+interface SearchPageProps {
+  state: AppState;
+  dispatch: React.ActionDispatch<[action: Action]>;
+}
+
+export function SearchPage(props: SearchPageProps) {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q")?.trim() ?? "";
 
   return (
     <main className="search-page">
       <h1>{query ? `Search results for “${query}”` : "Search"}</h1>
-      {query ? <SearchResults key={query} query={query} /> : <p>Enter a creator name, handle, or video title in the search bar.</p>}
+      {query ? <SearchResults key={query} query={query} {...props} /> : <p>Enter a creator name, handle, or video title in the search bar.</p>}
     </main>
   );
 }
 
-function SearchResults({ query }: { query: string }) {
+function SearchResults({ query, state, dispatch }: SearchPageProps & { query: string }) {
   const { creators, videos } = useMemo(() => searchCatalog(catalog, query), [query]);
   const [visibleVideos, setVisibleVideos] = useState(videoPageSize);
 
@@ -33,13 +40,15 @@ function SearchResults({ query }: { query: string }) {
           <ul className="search-creator-results">
             {creators.map((creator) => (
               <li key={creator.ucid}>
-                <Link className="search-creator-result" to={AppRoutes.creator(creator.ucid)}>
-                  <CreatorAvatar url={creator.avatar.url} name="" />
-                  <div>
-                    <strong>{creator.name}</strong>
-                    <span>{creator.handle}</span>
-                  </div>
-                </Link>
+                <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={getCreatorState(state, creator.ucid)} dispatch={dispatch}>
+                  <Link className="search-creator-result" to={AppRoutes.creator(creator.ucid)}>
+                    <CreatorAvatar url={creator.avatar.url} name="" />
+                    <div>
+                      <strong>{creator.name}</strong>
+                      <span>{creator.handle}</span>
+                    </div>
+                  </Link>
+                </CreatorActionsPopover>
               </li>
             ))}
           </ul>

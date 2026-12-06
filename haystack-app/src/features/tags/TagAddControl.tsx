@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { VideoTag } from "../../state/types";
-import { hasTag, tagStyle } from "../../utils/taghelpers";
+import { hasQuotationMarks, hasTag, tagStyle } from "../../utils/taghelpers";
 import "../videos/VideoTags.css";
 
 interface TagAddControlProps {
@@ -25,14 +25,15 @@ export function TagAddControl({
   }, [isAdding]);
 
   const search = query.trim().toLocaleLowerCase();
-  const suggestions = search ? allTags
-    .filter((tag) => tag.name.toLocaleLowerCase().includes(search) && !hasTag(assignedTags, tag.name))
+  const containsQuotes = hasQuotationMarks(query);
+  const suggestions = search && !containsQuotes ? allTags
+    .filter((tag) => !hasQuotationMarks(tag.name) && tag.name.toLocaleLowerCase().includes(search) && !hasTag(assignedTags, tag.name))
     .sort((a, b) => a.name.localeCompare(b.name)) : [];
 
   function commitTag(value?: string) {
     const tagName = (value ?? inputRef.current?.value ?? "").trim();
 
-    if (tagName && !hasTag(assignedTags, tagName)) onAdd(tagName);
+    if (tagName && !hasQuotationMarks(tagName) && !hasTag(assignedTags, tagName)) onAdd(tagName);
 
     // Clear synchronously so Enter followed by blur can't add twice.
     if (inputRef.current) inputRef.current.value = "";
@@ -58,10 +59,12 @@ export function TagAddControl({
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={suggestions.length > 0}
+        aria-invalid={containsQuotes}
         aria-controls={suggestionsId}
         aria-activedescendant={activeSuggestion >= 0 ? `${suggestionsId}-${activeSuggestion}` : undefined}
         value={query}
         onChange={(event) => {
+          event.target.setCustomValidity(hasQuotationMarks(event.target.value) ? "Tag names cannot contain quotation marks." : "");
           setQuery(event.target.value);
           setActiveSuggestion(-1);
         }}
@@ -77,7 +80,7 @@ export function TagAddControl({
           }
           if (event.key === "Enter") {
             event.preventDefault();
-            commitTag(suggestions[activeSuggestion]?.name);
+            if (event.currentTarget.reportValidity()) commitTag(suggestions[activeSuggestion]?.name);
           }
           if (event.key === "Escape") cancelTag();
         }}

@@ -1,6 +1,7 @@
+import { CreatorActionsPopover } from "./CreatorActionsPopover";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { getSimilarCreatorIds, type Action, type AppState } from "../../state/state";
+import { getCreatorState, getSimilarCreatorIds, type Action, type AppState } from "../../state/state";
 import { AllCreators } from "../../state/types";
 import { AppRoutes } from "../nav/routes";
 import { CreatorAvatar } from "./CreatorAvatar";
@@ -61,10 +62,12 @@ export function SimilarCreators({ creatorId, state, dispatch }: SimilarCreatorsP
         <ul className="similar-creators-list">
           {linkedCreators.map(({ ucid, name, avatar }) => (
             <li key={ucid}>
-              <Link to={AppRoutes.creator(ucid)}>
-                <CreatorAvatar url={avatar.url} name="" />
-                {name}
-              </Link>
+              <CreatorActionsPopover creatorId={ucid} creatorName={name} creatorState={getCreatorState(state, ucid)} dispatch={dispatch}>
+                <Link to={AppRoutes.creator(ucid)}>
+                  <CreatorAvatar url={avatar.url} name="" />
+                  {name}
+                </Link>
+              </CreatorActionsPopover>
               <button
                 type="button"
                 className="similar-creator-remove"

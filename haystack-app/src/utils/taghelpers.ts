@@ -1,6 +1,10 @@
 import type { CSSProperties } from "react";
 import type { VideoTag } from "../state/types";
 
+export function hasQuotationMarks(name: string): boolean {
+  return /\p{Quotation_Mark}/u.test(name);
+}
+
 export function sameTag(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
@@ -25,7 +29,7 @@ export function canSetTagParent(tags: Record<string, VideoTag>, name: string, pa
   return true;
 }
 
-function tagTextColor(background: string): "white" | "black" | undefined {
+export function getContrastTextColor(background: string): "white" | "black" | undefined {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(background);
   const hsl = /^hsl\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)%\s*,\s*(\d+(?:\.\d+)?)%\s*\)$/i.exec(background);
   let rgb: number[];
@@ -55,7 +59,7 @@ function tagTextColor(background: string): "white" | "black" | undefined {
 
 export function tagStyle(tag?: VideoTag): CSSProperties {
   const backgroundColor = tag?.color ?? "#cccccc";
-  const color = tagTextColor(backgroundColor);
+  const color = getContrastTextColor(backgroundColor);
   return {
     "--tag-background": backgroundColor,
     "--tag-grain": color === "white" ? "rgb(0 0 0 / 7%)" : "rgb(255 255 255 / 24%)",

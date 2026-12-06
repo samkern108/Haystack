@@ -1,5 +1,5 @@
 import { includedTagSignature, remapTagOperators, remapTagOrder, type TagOperator } from "../utils/tagfilterlogic";
-import { canSetTagParent, hasTag, sameTag, resolveTagName } from "../utils/taghelpers";
+import { canSetTagParent, hasQuotationMarks, hasTag, sameTag, resolveTagName } from "../utils/taghelpers";
 import { SYSTEM_VIDEO_LABELS, type VideoLabelId, type VideoLabel, type VideoLabelIdOrNone } from "../features/labels/labels";
 import type { CreatorFilter, WatchedFilter } from "../features/filtering/VideoFilterMenu";
 import { sameVideo } from "../utils/videohelpers";
@@ -18,12 +18,17 @@ export interface VideoState {
   // then set the historicalMaxWatchPercentage as 100%
   videoLabelId?: VideoLabelIdOrNone;
   comment?: string;
+  // Older saves omit this field and start at zero.
+  homepageAppearanceCount?: number;
+  homepageUnopenedAppearances?: number;
+  homepageDeprioritizedThrough?: number;
 }
 
 export interface CreatorState {
   tags?: string[];
   followed: boolean;
   favorite: boolean;
+  recommendationComment?: string;
   doNotShow?: boolean;
   videoStates: Record<string, VideoState>;
 }
@@ -114,6 +119,7 @@ export interface AppState {
   filterPresets?: FilterPreset[];
   activeFilterPresetId?: string;
   videoFiltersPaused?: boolean;
+  homepageVisitCount?: number;
   creatorStates: Record<string, CreatorState>;
   playlistStates: Record<string, PlaylistState>;
 
@@ -171,6 +177,7 @@ export type Action =
       creatorId: string;
       field: "followed" | "favorite" | "doNotShow";
     }
+  | { type: "SET_CREATOR_RECOMMENDATION"; creatorId: string; comment: string | null }
   | {
       type: "SET_VIDEO_LABEL";
       creatorId: string;
@@ -188,7 +195,10 @@ export type Action =
       creatorId: string;
       videoId: string;
       comment: string;
-    };
+    }
+  | { type: "START_HOMEPAGE_VISIT" }
+  | { type: "RECORD_VIDEO_OPEN"; creatorId: string; videoId: string }
+  | { type: "RECORD_HOMEPAGE_APPEARANCES"; videoIds: [creatorId: string, videoId: string][] };
 
 /* -----------------------------
    INITIAL STATE
@@ -258,6 +268,7 @@ export const initialState: AppState = {
           historicalMaxWatchPercentage: 0,
           videoLabelId: null,
           comment: "",
+          homepageAppearanceCount: 0,
         };
         return videoAcc;
       }, {} as Record<string, VideoState>),
@@ -290,6 +301,17 @@ export function getSimilarCreatorIds(state: AppState, creatorId: string): string
 
 export function getVideoState(state: AppState, creatorId: string, videoId: string): VideoState | undefined {
   return state.creatorStates?.[creatorId]?.videoStates?.[videoId] ?? undefined;
+}
+
+const homepageAppearanceThreshold = 3;
+const homepageDeprioritizationVisits = 10;
+
+export function isHomepageVideoDeprioritized(video: VideoState | undefined, visit: number): boolean {
+  // Saves from before open tracking used the lifetime count alone.
+  const legacyCooldown = video?.homepageUnopenedAppearances === undefined
+    && (video?.homepageAppearanceCount ?? 0) >= homepageAppearanceThreshold;
+  const through = video?.homepageDeprioritizedThrough ?? (legacyCooldown ? homepageDeprioritizationVisits : 0);
+  return visit <= through;
 }
 
 export function getVideoFilterState(state: AppState): VideoFilterState {
@@ -550,6 +572,7 @@ export function reducer(state: AppState, action: Action): AppState {
         ? resolveTagName(Object.keys(state.videoTagState.allTags).filter((name) => name !== source), action.target) : action.target.trim();
       const allTags = state.videoTagState.allTags;
       if (!target || source === target || !Object.hasOwn(allTags, source)) return state;
+      if (action.type === "RENAME_TAG" && hasQuotationMarks(target)) return state;
       const targetExists = Object.keys(allTags).some((name) => name !== source && sameTag(name, target));
       if (action.type === "RENAME_TAG" ? targetExists : !targetExists) return state;
 
@@ -652,6 +675,7 @@ export function reducer(state: AppState, action: Action): AppState {
       const creator = getCreatorState(state, action.creatorId);
       const tags = creator.tags ?? [];
       const adding = action.type === "ADD_CREATOR_TAG";
+      if (adding && hasQuotationMarks(tagName)) return state;
       if (adding === hasTag(tags, tagName)) return state;
 
       return {
@@ -742,7 +766,7 @@ export function reducer(state: AppState, action: Action): AppState {
     case "ADD_NEW_VIDEO_TAG": {
       const isCollection = action.type === "CREATE_COLLECTION";
       const tagName = resolveTagName(Object.keys(state.videoTagState.allTags), isCollection ? action.name : action.tagName);
-      if (!tagName) return state;
+      if (!tagName || hasQuotationMarks(tagName)) return state;
 
       // Don't overwrite an existing tag.
       if (Object.hasOwn(state.videoTagState.allTags, tagName)) {
@@ -772,8 +796,10 @@ export function reducer(state: AppState, action: Action): AppState {
       const tagName = resolveTagName(Object.keys(state.videoTagState.allTags), action.tagName);
       if (!tagName) return state;
       const currentTags = state.videoTagState.allVideoTags[videoId] ?? [];
+      const assigned = hasTag(currentTags, tagName);
+      if (!assigned && hasQuotationMarks(tagName)) return state;
 
-      const updatedTags = hasTag(currentTags, tagName)
+      const updatedTags = assigned
         ? currentTags.filter((tag) => !sameTag(tag, tagName))
         : [...currentTags, tagName];
 
@@ -803,6 +829,23 @@ export function reducer(state: AppState, action: Action): AppState {
             [field]: !creator[field]
           }
         }
+      };
+    }
+
+    case "SET_CREATOR_RECOMMENDATION": {
+      const { creatorId, comment } = action;
+      const creator = getCreatorState(state, creatorId);
+
+      return {
+        ...state,
+        creatorStates: {
+          ...state.creatorStates,
+          [creatorId]: {
+            ...creator,
+            favorite: comment !== null,
+            recommendationComment: comment?.trim() || undefined,
+          },
+        },
       };
     }
 
@@ -852,12 +895,14 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "SET_WATCH_PERCENTAGE": {
       const { creatorId, videoId, value } = action;
+      if (!Number.isFinite(value)) return state;
 
       const creator = getCreatorState(state, creatorId);
       const videos = creator.videoStates ?? {};
-      const video = videos[videoId] ?? {};
+      const video = videos[videoId];
 
-      const maxValue = (value > video.historicalMaxWatchPercentage) ? value : video.historicalMaxWatchPercentage;
+      const maxValue = Math.max(value, video?.currentWatchPercentage ?? 0, video?.historicalMaxWatchPercentage ?? 0);
+      if (video?.currentWatchPercentage === value && video.historicalMaxWatchPercentage === maxValue) return state;
 
       return {
         ...state,
@@ -876,6 +921,66 @@ export function reducer(state: AppState, action: Action): AppState {
           }
         }
       };
+    }
+
+    case "START_HOMEPAGE_VISIT":
+      return { ...state, homepageVisitCount: (state.homepageVisitCount ?? 0) + 1 };
+
+    case "RECORD_VIDEO_OPEN": {
+      const { creatorId, videoId } = action;
+      const video = getVideoState(state, creatorId, videoId);
+      if (!video || (video.homepageUnopenedAppearances === 0 && !video.homepageDeprioritizedThrough)) return state;
+
+      const creator = getCreatorState(state, creatorId);
+      return {
+        ...state,
+        creatorStates: {
+          ...state.creatorStates,
+          [creatorId]: {
+            ...creator,
+            videoStates: {
+              ...creator.videoStates,
+              [videoId]: { ...video, homepageUnopenedAppearances: 0, homepageDeprioritizedThrough: undefined },
+            },
+          },
+        },
+      };
+    }
+
+    case "RECORD_HOMEPAGE_APPEARANCES": {
+      const visit = state.homepageVisitCount ?? 1;
+      const updatedCreators = new Map<string, CreatorState>();
+      for (const [creatorId, videoId] of action.videoIds) {
+        const video = getVideoState(state, creatorId, videoId)
+          ?? getVideoState(initialState, creatorId, videoId);
+        if (!video) continue;
+
+        let creator = updatedCreators.get(creatorId);
+        if (!creator) {
+          const current = getCreatorState(state, creatorId);
+          creator = { ...current, videoStates: { ...current.videoStates } };
+          updatedCreators.set(creatorId, creator);
+        }
+
+        const appearanceCount = video.homepageAppearanceCount ?? 0;
+        const unopened = video.homepageUnopenedAppearances
+          ?? (appearanceCount < homepageAppearanceThreshold ? appearanceCount : 0);
+        const deprioritized = isHomepageVideoDeprioritized(video, visit);
+        const nextUnopened = unopened + 1;
+        const reachedThreshold = nextUnopened >= homepageAppearanceThreshold;
+
+        creator.videoStates[videoId] = {
+          ...video,
+          homepageAppearanceCount: appearanceCount + 1,
+          ...(!deprioritized && {
+            homepageUnopenedAppearances: reachedThreshold ? 0 : nextUnopened,
+            homepageDeprioritizedThrough: reachedThreshold ? visit + homepageDeprioritizationVisits : undefined,
+          }),
+        };
+      }
+
+      if (!updatedCreators.size) return state;
+      return { ...state, creatorStates: { ...state.creatorStates, ...Object.fromEntries(updatedCreators) } };
     }
 
     case "SET_COMMENT": {

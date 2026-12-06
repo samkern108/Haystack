@@ -2,6 +2,26 @@ import { hasTag, sameTag } from "./taghelpers";
 
 export type TagOperator = "and" | "or";
 
+const keywordQuotePairs = new Map([
+  ['"', '"'], ["'", "'"], ["“", "”"], ["‘", "’"], ["«", "»"], ["‹", "›"],
+]);
+
+export function getTitleKeyword(filter: string): string | undefined {
+  const value = filter.trim();
+  const closingQuote = keywordQuotePairs.get(value[0]);
+  if (!closingQuote || !value.endsWith(closingQuote)) return undefined;
+  const keyword = value.slice(1, -1);
+  return keyword.trim() ? keyword : undefined;
+}
+
+export function matchesTagFilter(videoTags: string[], filter: string, videoTitle?: string): boolean {
+  const keyword = getTitleKeyword(filter);
+  if (videoTitle !== undefined && keyword !== undefined) {
+    return videoTitle.toLowerCase().includes(keyword.toLowerCase());
+  }
+  return hasTag(videoTags, filter);
+}
+
 // Missing operators retain the original OR behavior for saved state.
 export function tagOperator(operators: TagOperator[] | undefined, index: number): TagOperator {
   return operators?.[index] === "and" ? "and" : "or";
@@ -51,10 +71,10 @@ export function tagGroupingRanges(tags: string[], operators?: TagOperator[], ord
   return ranges;
 }
 
-export function matchesIncludedTags(videoTags: string[], tags: string[], operators?: TagOperator[], order?: number[]): boolean {
+export function matchesIncludedTags(videoTags: string[], tags: string[], operators?: TagOperator[], order?: number[], videoTitle?: string): boolean {
   const expression = includedTagExpression(tags, operators, order);
   function evaluate(node: TagExpression): boolean {
-    if ("index" in node) return hasTag(videoTags, tags[node.index]);
+    if ("index" in node) return matchesTagFilter(videoTags, tags[node.index], videoTitle);
     return node.operator === "and" ? evaluate(node.left) && evaluate(node.right) : evaluate(node.left) || evaluate(node.right);
   }
   return !expression || evaluate(expression);

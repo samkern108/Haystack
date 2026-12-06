@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { getCreatorState, getAppliedVideoFilters, type Action, type AppState } from "../state/state";
+import { DEFAULT_VIDEO_FILTERS, getCreatorState, getAppliedVideoFilters, matchesFilterPreset, type Action, type AppState } from "../state/state";
 import { AllCreators } from "../state/types";
 import { VideoGrid } from "../features/videos/VideoGrid";
 import { CreatorActions } from "../features/creators/CreatorActions";
@@ -32,6 +32,7 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
   }
 
   const filters = getAppliedVideoFilters(state);
+  const filtersApplied = filters.inWatchLater || filters.inLove || !matchesFilterPreset(filters, DEFAULT_VIDEO_FILTERS);
   const creatorState = getCreatorState(state, creator.ucid);
   let videoIds = filterVideosForCreator(
         creator.ucid,
@@ -65,13 +66,13 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
               {creator.handle}
             </a>
           </p>
-          <CreatorActions creatorId={creator.ucid} creatorState={creatorState} dispatch={dispatch} />
+          <CreatorActions key={creator.ucid} creatorId={creator.ucid} creatorName={creator.name} creatorState={creatorState} dispatch={dispatch} />
         </div>
       </header>
       <CreatorTags key={creator.ucid} creatorId={creator.ucid} state={state} dispatch={dispatch} />
       <SimilarCreators key={creator.ucid} creatorId={creator.ucid} state={state} dispatch={dispatch} />
       <section aria-labelledby="creator-videos-heading">
-        <h2 id="creator-videos-heading">Videos</h2>
+        <h2 id="creator-videos-heading">Videos{filtersApplied && " (Filters Applied)"}</h2>
         {videoIds.length === 0 ? <p>No videos match your current filters.</p> : (
           <VideoGrid
             state={state}

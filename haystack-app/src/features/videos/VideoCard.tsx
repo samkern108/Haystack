@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, type NavigateFunction } from "react-router-dom";
 import LabelSelector from "../labels/LabelSelector";
 import type { Creator, Video, VideoTag } from "../../state/types";
-import { type VideoState, type Action, type VideoFilterState } from "../../state/state";
+import { type CreatorState, type VideoState, type Action, type VideoFilterState } from "../../state/state";
 import { useDelayedHover } from "../../utils/hoverlogic";
 import { type VideoLabel } from "../labels/labels";
 import { CommentIcon, getVideoLabelIcon } from "../labels/icons";
@@ -16,12 +16,14 @@ import "./VideoCard.css"
 import './VideoTags.css'
 import "../labels/Labels.scss"
 import { VideoTags } from "./VideoTags";
+import { CreatorActionsPopover } from "../creators/CreatorActionsPopover";
 import { CreatorAvatar } from "../creators/CreatorAvatar";
 import { TagAddControl } from "../tags/TagAddControl";
 import { ThumbnailVideoCard } from "./ThumbnailVideoCard";
 
 interface VideoCardProps {
   creator: Creator;
+  creatorState: CreatorState;
   video: Video;
   videoState: VideoState;
   videoLabels: VideoLabel[];
@@ -37,7 +39,9 @@ interface VideoCardProps {
 export function VideoCard( props : VideoCardProps) {
   const hover = useDelayedHover(60, 0);
   const navigate = useNavigate();
-  const isOpen = hover.hovered;
+  const [commentCardOpen, setCommentCardOpen] = useState(false);
+  const [recommendationOpen, setRecommendationOpen] = useState(false);
+  const isOpen = hover.hovered || commentCardOpen || recommendationOpen;
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -132,8 +136,6 @@ export function VideoCard( props : VideoCardProps) {
   const borderColor = videoLabel ? `color-mix(in srgb, ${videoLabel.color} 40%, transparent)` : "transparent";
   const hasComment = (props.videoState.comment && props.videoState.comment?.length > 0) as boolean;
 
-  const [commentCardOpen, setCommentCardOpen] = useState(false);
-
   function openCommentCard() {
     setCommentCardOpen(true);
   }
@@ -170,8 +172,8 @@ export function VideoCard( props : VideoCardProps) {
     });
   }
 
-  function renderCreatorRow(props: VideoCardProps) {
-    return (
+  function renderCreatorRow(props: VideoCardProps, withActions = false) {
+    const link = (
       <Link
         className="video-creator"
         to={AppRoutes.creator(props.creator.ucid)}
@@ -180,6 +182,17 @@ export function VideoCard( props : VideoCardProps) {
           <p>{props.creator.name}</p>
       </Link>
     );
+    return withActions ? (
+      <CreatorActionsPopover
+        creatorId={props.creator.ucid}
+        creatorName={props.creator.name}
+        creatorState={props.creatorState}
+        dispatch={props.dispatch}
+        onRecommendationOpenChange={setRecommendationOpen}
+      >
+        {link}
+      </CreatorActionsPopover>
+    ) : link;
   }
 
   function renderVideoLabels(videoLabels: VideoLabel[], hasComment: boolean) {
@@ -222,46 +235,58 @@ export function VideoCard( props : VideoCardProps) {
             <span className="video-duration"> {props.video.timecode} </span>
           </div>
 
-          <div className="video-card-title-row">
-            <p className="video-title clamped">{props.video.title}</p>
-            <button type="button" className="comment-button" aria-label="Leave a comment" onClick={openCommentCard}>
-              <TooltipTrigger text="Leave a comment"><CommentIcon /></TooltipTrigger>
-            </button>
-          </div>
-          {props.displayCreator ? renderCreatorRow(props) : <></>}
+          {commentCardOpen ? (
+            <CommentCard
+              creatorId={props.creator.ucid}
+              video={props.video}
+              dispatch={props.dispatch}
+              onClose={closeCommentCard}
+              comment={props.videoState.comment}
+            />
+          ) : (
+            <>
+              <div className="video-card-title-row">
+                <p className="video-title clamped">{props.video.title}</p>
+                <button type="button" className="comment-button" aria-label="Leave a comment" onClick={openCommentCard}>
+                  <TooltipTrigger text="Leave a comment"><CommentIcon /></TooltipTrigger>
+                </button>
+              </div>
+              {props.displayCreator ? renderCreatorRow(props, true) : <></>}
 
-          <VideoTags videoId={props.video.video_id} tags={tags} allTags={props.allTags} activeFilterTags={props.videoFilterState.includeTags} onToggleTagFilter={toggleTagFilter} dispatch={props.dispatch}/>
-          <div className="video-card-creator-tags" role="group" aria-label="Creator tags">
-            <div className="video-tags">
-              {appliedCreatorTags.map((tag) => (
-                <span key={tag.name} className="video-tag creator-tag-chip" style={tagStyle(tag)}>
-                  <button
-                    type="button"
-                    className="video-tag-filter"
-                    aria-pressed={hasTag(props.videoFilterState.includeTags, tag.name)}
-                    title={`${hasTag(props.videoFilterState.includeTags, tag.name) ? "Remove" : "Apply"} ${tag.name} filter`}
-                    onClick={() => toggleTagFilter(tag.name)}
-                  >
-                    {tag.emoji && `${tag.emoji} `}{tag.name}
-                  </button>
-                  <button
-                    type="button"
-                    className="creator-tag-exclude"
-                    aria-label={`Exclude creator tag ${tag.name} from this video`}
-                    title="Exclude creator tag from this video"
-                    onClick={() => toggleCreatorTagException(tag.name)}
-                  >×</button>
-                </span>
-              ))}
-              <TagAddControl
-                assignedTags={props.creatorTags.map(({ name }) => name)}
-                allTags={props.allTags}
-                addLabel="Add a creator tag"
-                inputLabel="New creator tag name"
-                onAdd={(tagName) => props.dispatch({ type: "ADD_CREATOR_TAG", creatorId: props.creator.ucid, tagName })}
-              />
-            </div>
-          </div>
+              <VideoTags videoId={props.video.video_id} tags={tags} allTags={props.allTags} activeFilterTags={props.videoFilterState.includeTags} onToggleTagFilter={toggleTagFilter} dispatch={props.dispatch}/>
+              <div className="video-card-creator-tags" role="group" aria-label="Creator tags">
+                <div className="video-tags">
+                  {appliedCreatorTags.map((tag) => (
+                    <span key={tag.name} className="video-tag creator-tag-chip" style={tagStyle(tag)}>
+                      <button
+                        type="button"
+                        className="video-tag-filter"
+                        aria-pressed={hasTag(props.videoFilterState.includeTags, tag.name)}
+                        title={`${hasTag(props.videoFilterState.includeTags, tag.name) ? "Remove" : "Apply"} ${tag.name} filter`}
+                        onClick={() => toggleTagFilter(tag.name)}
+                      >
+                        {tag.emoji && `${tag.emoji} `}{tag.name}
+                      </button>
+                      <button
+                        type="button"
+                        className="creator-tag-exclude"
+                        aria-label={`Exclude creator tag ${tag.name} from this video`}
+                        title="Exclude creator tag from this video"
+                        onClick={() => toggleCreatorTagException(tag.name)}
+                      >×</button>
+                    </span>
+                  ))}
+                  <TagAddControl
+                    assignedTags={props.creatorTags.map(({ name }) => name)}
+                    allTags={props.allTags}
+                    addLabel="Add a creator tag"
+                    inputLabel="New creator tag name"
+                    onAdd={(tagName) => props.dispatch({ type: "ADD_CREATOR_TAG", creatorId: props.creator.ucid, tagName })}
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -271,36 +296,35 @@ export function VideoCard( props : VideoCardProps) {
     <div
       className={props.thumbnailOnly ? "video-card thumbnail-video-card-shell" : "video-card"}
       style={props.thumbnailOnly ? undefined : {
-        background: borderGradient
+        "--video-comment-color": videoLabel?.color,
+        "--video-card-fill": borderGradient
           ? `linear-gradient(135deg, ${backgroundColors.join(", ")}) padding-box, ${borderGradient} border-box`
           : cardBackground,
-        borderColor: borderGradient ? "transparent" : borderColor,
-      }}
+        "--video-card-border-color": borderGradient ? "transparent" : borderColor,
+      } as CSSProperties}
       onPointerEnter={hover.onPointerEnter}
       onPointerLeave={hover.onPointerLeave}
     >
-      {props.thumbnailOnly ? (
-        <ThumbnailVideoCard creator={props.creator} video={props.video} />
-      ) : (
-        <div className={isOpen ? "hidden" : ""}>
-          <div className="thumbnail-container">
-            <img className="thumbnail" src={props.video.thumbnail_url} loading="lazy" />
-            <span className="video-duration"> {props.video.timecode} </span>
-          </div>
+      <div className="video-card-base" inert={isOpen}>
+        {props.thumbnailOnly ? (
+          <ThumbnailVideoCard creator={props.creator} video={props.video} />
+        ) : (
+          <>
+            <div className="thumbnail-container">
+              <img className="thumbnail" src={props.video.thumbnail_url} loading="lazy" />
+              <span className="video-duration"> {props.video.timecode} </span>
+            </div>
 
-          <div className="video-card-title-row">
-            <p className="video-title clamped">{props.video.title}</p>
-          </div>
-          {props.displayCreator ? renderCreatorRow(props) : <></>}
-        </div>
-      )}
-
-      {!props.thumbnailOnly && (props.videoLabels.length > 0 || hasComment) && renderVideoLabels(props.videoLabels, hasComment)}
+            <div className="video-card-title-row">
+              <p className="video-title clamped">{props.video.title}</p>
+            </div>
+            {props.displayCreator && renderCreatorRow(props)}
+          </>
+        )}
+        {!props.thumbnailOnly && (props.videoLabels.length > 0 || hasComment) && renderVideoLabels(props.videoLabels, hasComment)}
+      </div>
       {isOpen && renderVideoCardPopover(props, navigate)}
 
-      {commentCardOpen && (
-        <CommentCard creatorId={props.creator.ucid} video={props.video} dispatch={props.dispatch} onClose={closeCommentCard} comment={props.videoState.comment} />
-      )}
     </div>
   );
 }

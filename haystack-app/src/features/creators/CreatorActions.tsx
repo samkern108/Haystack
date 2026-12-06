@@ -1,3 +1,4 @@
+import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Action, CreatorState } from "../../state/state";
 import { AppRoutes } from "../nav/routes";
@@ -5,15 +6,31 @@ import "./CreatorRow.css";
 
 interface CreatorActionsProps {
   creatorId: string;
+  creatorName: string;
   creatorState: CreatorState;
   dispatch: React.ActionDispatch<[action: Action]>;
+  onRecommendationOpenChange?: (open: boolean) => void;
 }
 
-export function CreatorActions({ creatorId, creatorState, dispatch }: CreatorActionsProps) {
+export function CreatorActions({ creatorId, creatorName, creatorState, dispatch, onRecommendationOpenChange }: CreatorActionsProps) {
   const navigate = useNavigate();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
+  const [comment, setComment] = useState("");
 
-  function toggleCreatorFlag(field: "followed" | "favorite" | "doNotShow") {
+  function toggleCreatorFlag(field: "followed" | "doNotShow") {
     dispatch({ type: "TOGGLE_CREATOR_FLAG", creatorId, field });
+  }
+
+  function openRecommendation() {
+    setComment(creatorState.recommendationComment ?? "");
+    dialogRef.current?.showModal();
+    onRecommendationOpenChange?.(true);
+  }
+
+  function saveRecommendation(comment: string | null) {
+    dispatch({ type: "SET_CREATOR_RECOMMENDATION", creatorId, comment });
+    dialogRef.current?.close();
   }
 
   return (
@@ -34,10 +51,11 @@ export function CreatorActions({ creatorId, creatorState, dispatch }: CreatorAct
       <button
         type="button"
         className="creator-action-button recommend"
-        aria-label="Recommend"
+        aria-label={creatorState.favorite ? "Edit recommendation" : "Recommend"}
         aria-pressed={creatorState.favorite ?? false}
-        title={creatorState.favorite ? "Remove your recommendation" : "Recommend this creator"}
-        onClick={() => toggleCreatorFlag("favorite")}
+        aria-haspopup="dialog"
+        title={creatorState.favorite ? "Edit your recommendation" : "Recommend this creator"}
+        onClick={openRecommendation}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m12 3 2.75 5.58 6.16.89-4.46 4.35 1.05 6.14-5.5-2.9-5.5 2.9 1.05-6.14-4.46-4.35 6.16-.89Z" fill="currentColor" strokeWidth="1.4" />
@@ -69,6 +87,36 @@ export function CreatorActions({ creatorId, creatorState, dispatch }: CreatorAct
           <path d="m6.5 6.5 11 11m0-11-11 11" />
         </svg>
       </button>
+
+      {creatorState.favorite && creatorState.recommendationComment && (
+        <p className="creator-recommendation-comment">{creatorState.recommendationComment}</p>
+      )}
+
+      <dialog
+        ref={dialogRef}
+        className="creator-recommendation-dialog"
+        aria-labelledby={headingId}
+        onClose={() => onRecommendationOpenChange?.(false)}
+      >
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          saveRecommendation(comment);
+        }}>
+          <h2 id={headingId}>{creatorState.favorite ? "Edit recommendation" : "Recommend creator"}</h2>
+          <p>{creatorName}</p>
+          <label>
+            Comment (optional)
+            <textarea value={comment} onChange={(event) => setComment(event.target.value)} rows={4} />
+          </label>
+          <div className="creator-recommendation-buttons">
+            {creatorState.favorite && (
+              <button type="button" onClick={() => saveRecommendation(null)}>Remove recommendation</button>
+            )}
+            <button type="button" onClick={() => dialogRef.current?.close()}>Cancel</button>
+            <button type="submit">{creatorState.favorite ? "Save" : "Recommend"}</button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }

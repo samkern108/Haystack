@@ -1,10 +1,11 @@
+import { CreatorActionsPopover } from "../features/creators/CreatorActionsPopover";
 import type { CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CreatorAvatar } from "../features/creators/CreatorAvatar";
 import { CommunityLinks } from "../features/communities/CommunityLinks";
 import { AppRoutes } from "../features/nav/routes";
 import { VideoGrid } from "../features/videos/VideoGrid";
-import type { Action, AppState } from "../state/state";
+import { getCreatorState, type Action, type AppState } from "../state/state";
 import { AllCreators } from "../state/types";
 import { hasTag } from "../utils/taghelpers";
 import { getVideoIdsForTag, sortVideosByReleaseDate } from "../utils/videohelpers";
@@ -41,10 +42,12 @@ export function TagPage({ state, dispatch }: TagPageProps) {
               <ul className="tagged-creators-list">
                 {taggedCreators.map((creator) => (
                   <li key={creator.ucid}>
-                    <Link to={AppRoutes.creator(creator.ucid)}>
-                      <CreatorAvatar url={creator.avatar.url} name="" />
-                      {creator.name}
-                    </Link>
+                    <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={getCreatorState(state, creator.ucid)} dispatch={dispatch}>
+                      <Link to={AppRoutes.creator(creator.ucid)}>
+                        <CreatorAvatar url={creator.avatar.url} name="" />
+                        {creator.name}
+                      </Link>
+                    </CreatorActionsPopover>
                   </li>
                 ))}
               </ul>

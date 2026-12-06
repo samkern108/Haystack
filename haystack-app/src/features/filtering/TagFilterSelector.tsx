@@ -1,4 +1,4 @@
-import { tagGroupingRanges, tagOperator, type TagOperator } from "../../utils/tagfilterlogic";
+import { getTitleKeyword, tagGroupingRanges, tagOperator, type TagOperator } from "../../utils/tagfilterlogic";
 import { hasTag, sameTag, tagStyle } from "../../utils/taghelpers";
 
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -26,8 +26,9 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
     if (isAdding) inputRef.current?.focus();
   }, [isAdding]);
 
-  // Find existing tags matching the input.
-  const suggestions = query.trim()
+  const titleKeyword = getTitleKeyword(query);
+  const keywordFilter = titleKeyword === undefined ? undefined : `"${titleKeyword}"`;
+  const suggestions = !keywordFilter && query.trim()
     ? Object.keys(props.tagsState.allTags).filter((tagName) =>
         tagName.toLowerCase().startsWith(query.trim().toLowerCase()) &&
         !hasTag(props.selectedTagNames, tagName)
@@ -35,8 +36,7 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
     : [];
 
   function selectTag(tagName: string) {
-    // Only select tags that actually exist.
-    if (!props.tagsState.allTags[tagName]) return;
+    if (getTitleKeyword(tagName) === undefined && !Object.hasOwn(props.tagsState.allTags, tagName)) return;
 
     if (!hasTag(props.selectedTagNames, tagName)) {
       props.onTagsChanged([...props.selectedTagNames, tagName]);
@@ -116,7 +116,7 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
           <button
             type="button"
             className="video-tag-add"
-            aria-label="Add a tag filter"
+            aria-label="Add a tag or title keyword filter"
             onClick={() => setIsAdding(true)}
           >
             +
@@ -130,8 +130,8 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
               className="video-tag-input"
               type="text"
               value={query}
-              placeholder="Search tags…"
-              aria-label="Search existing tags"
+              placeholder={'Tag or "phrase"'}
+              aria-label="Search tags or enter a title phrase in quotation marks"
               autoComplete="off"
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -163,7 +163,9 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
                 if (event.key === "Enter") {
                   event.preventDefault();
 
-                  if (suggestions.length > 0) {
+                  if (keywordFilter) {
+                    selectTag(keywordFilter);
+                  } else if (suggestions.length > 0) {
                     selectTag(suggestions[activeSuggestion]);
                   }
                 }
@@ -172,7 +174,18 @@ export function TagFilterSelector(props: TagFilterSelectorProps) {
 
             {query.trim() !== "" && (
               <div className="tag-suggestions" role="listbox">
-                {suggestions.length > 0 ? (
+                {keywordFilter ? (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected="true"
+                    className="tag-suggestion active"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectTag(keywordFilter)}
+                  >
+                    Use title keyword {keywordFilter}
+                  </button>
+                ) : suggestions.length > 0 ? (
                   suggestions.map((tagName, index) => {
                     const tag = props.tagsState.allTags[tagName];
 

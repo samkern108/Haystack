@@ -56,7 +56,11 @@
 }
 
 .creator-page .video-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)) !important;
+  max-width: calc(var(--grid-column-count) * var(--video-card-width) + (var(--grid-column-count) - 1) * var(--grid-gap));
+}
+
+.creator-page .video-grid > .video-card {
+  max-width: var(--video-card-width);
 }
 
 .creator-page-header .creator-actions {

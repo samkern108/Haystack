@@ -1,5 +1,5 @@
 import { VideoCard } from "../videos/VideoCard";
-import { type AppState, type Action, getVideoState, getVideoLabels, getTagsForVideo, getTagsForCreator } from "../../state/state";
+import { type AppState, type Action, getCreatorState, getVideoState, getVideoLabels, getTagsForVideo, getTagsForCreator } from "../../state/state";
 import { getCreatorById } from "../../utils/creatorhelpers";
 import '../videos/VideoCard.css'
 import '../videos/VideoStrip.css'
@@ -37,6 +37,7 @@ export function VideoStrip( props : VideoStripProps) {
                 <VideoCard
                     key={video.video_id}
                     creator={creator}
+                    creatorState={getCreatorState(props.state, creatorId)}
                     video={video}
                     videoState={videoState}
                     videoLabels={getVideoLabels(props.state, creatorId, videoId)}

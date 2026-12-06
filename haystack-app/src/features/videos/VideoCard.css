@@ -9,6 +9,7 @@
 
 .video-card {
   --video-card-inset: 8px;
+  --video-card-border-width: 2px;
   flex: 0 0 var(--video-card-width);
   width: var(--video-card-width);
 
@@ -16,11 +17,8 @@
   overflow: visible;
 
   text-decoration: none;
-  border: none;
-  background: none;
   font-size: 14px;
 
-  background-color: var(--color-video-card-background);
   padding: var(--video-card-inset);
   border-radius: 12px;
 
@@ -28,11 +26,34 @@
 
   filter: drop-shadow(1px 1px 1px rgba(100, 100, 0, .4));
 
-  border: solid 2px transparent;
+  border: solid var(--video-card-border-width) transparent;
+}
+
+.video-card-base {
+  isolation: isolate;
+}
+
+.video-card:not(.thumbnail-video-card-shell) > .video-card-base::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--video-card-border-width));
+  z-index: -1;
+  border: var(--video-card-border-width) solid var(--video-card-border-color, transparent);
+  border-radius: 12px;
+  background: var(--video-card-fill, var(--color-video-card-background));
+  pointer-events: none;
+}
+
+.video-card:has(> .video-card-popover) > .video-card-base {
+  opacity: 0.4;
 }
 
 .video-card:hover {
   z-index: 10;
+}
+
+.video-card:has(.comment-card) {
+  z-index: 11;
 }
 
 .video-card .thumbnail-container {
@@ -218,6 +239,7 @@
 }
 
 .comment-button {
+  --comment-button-color: var(--video-comment-color, var(--color-comment));
   width: 32px;
   height: 32px;
 
@@ -230,7 +252,7 @@
 
   padding: 0px;
 
-  color: var(--color-comment);
+  color: var(--comment-button-color);
   filter: drop-shadow(1px 1px 1px rgba(100, 100, 0, .4));
 }
 
@@ -242,7 +264,7 @@
   border-radius: 50%;
   background:
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 16%) 0.4px, transparent 0.9px) 0 0 / 4px 5px,
-    linear-gradient(170deg, color-mix(in srgb, var(--color-comment) 78%, white), var(--color-comment));
+    linear-gradient(170deg, color-mix(in srgb, var(--comment-button-color) 78%, white), var(--comment-button-color));
   color: #fff8eb;
   filter: none;
   cursor: pointer;

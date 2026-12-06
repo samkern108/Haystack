@@ -8,7 +8,7 @@ import { useTheme } from "../../hooks/useTheme";
 import './NavBar.scss';
 import { PlaylistFilters } from "../filtering/PlaylistFilters";
 
-const filterPresetsEnabled = false;
+const filterPresetsEnabled = true;
 
 interface NavBarProps {
   profileId: string;

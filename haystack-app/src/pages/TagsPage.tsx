@@ -1,7 +1,7 @@
 import { EmojiPicker } from "../features/tags/EmojiPicker";
 import { Link } from "react-router-dom";
 import { AppRoutes } from "../features/nav/routes";
-import { canSetTagParent, sameTag, tagStyle } from "../utils/taghelpers";
+import { canSetTagParent, hasQuotationMarks, sameTag, tagStyle } from "../utils/taghelpers";
 import { useState, type ReactElement } from "react";
 import { getVideoCountForTag, type Action, type AppState, type TagKind } from "../state/state";
 import "./TagsPage.css";
@@ -30,8 +30,9 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
     return usage || a.localeCompare(b);
   });
   const trimmed = target.trim();
+  const containsQuotes = editing?.mode === "rename" && hasQuotationMarks(trimmed);
   const exists = names.some((name) => name !== editing?.source && sameTag(name, trimmed));
-  const valid = editing && trimmed && trimmed !== editing.source && (editing.mode === "merge" ? exists : !exists);
+  const valid = editing && trimmed && !containsQuotes && trimmed !== editing.source && (editing.mode === "merge" ? exists : !exists);
 
   const parents = new Map(names.map((name) => {
     const parent = allTags[name].parentName;
@@ -81,7 +82,7 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
             <input
               autoFocus
               aria-label={`New name for ${name}`}
-              aria-invalid={Boolean(trimmed !== name && exists)}
+              aria-invalid={containsQuotes || Boolean(trimmed !== name && exists)}
               value={target}
               onChange={(event) => setTarget(event.target.value)}
               onKeyDown={(event) => {
@@ -140,8 +141,8 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
             )}
           </div>
         </div>
-        {editing?.source === name && editing.mode === "rename" && trimmed !== name && exists && (
-          <p role="alert">A tag with this name already exists. Use Merge to combine them.</p>
+        {editing?.source === name && editing.mode === "rename" && (containsQuotes || (trimmed !== name && exists)) && (
+          <p role="alert">{containsQuotes ? "Tag names cannot contain quotation marks." : "A tag with this name already exists. Use Merge to combine them."}</p>
         )}
         {editing?.source === name && editing.mode === "merge" && (
           <form onSubmit={(event) => {

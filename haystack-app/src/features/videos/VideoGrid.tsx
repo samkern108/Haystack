@@ -1,6 +1,6 @@
 import { VideoCard } from "./VideoCard";
 import type { CSSProperties } from "react";
-import { type AppState, type Action, initialState, getVideoState, getVideoLabels, getTagsForVideo, getTagsForCreator } from "../../state/state";
+import { type AppState, type Action, initialState, getCreatorState, getVideoState, getVideoLabels, getTagsForVideo, getTagsForCreator } from "../../state/state";
 import { getCreatorById } from "../../utils/creatorhelpers";
 import '../videos/VideoCard.css'
 import '../videos/VideoGrid.css'
@@ -8,7 +8,7 @@ import '../videos/VideoGrid.css'
 // TODO(sam): Seems overkill to pass global state here
 interface VideoGridProps {
   state: AppState;
-  videoIds: [creatorId: string, videoId: string][];
+  videoIds: ([creatorId: string, videoId: string] | null)[];
   dispatch: React.ActionDispatch<[action: Action]>;
   displayCreator: boolean;
   thumbnailOnly?: boolean;
@@ -27,7 +27,9 @@ export function VideoGrid( props : VideoGridProps) {
         >
         {props.videoIds
             .slice(0, props.maxColumns * props.maxRows)
-            .map(([creatorId, videoId]) => {
+            .map((id, index) => {
+                if (!id) return <div key={`empty-${index}`} aria-hidden="true" />;
+                const [creatorId, videoId] = id;
                 const creator = getCreatorById(creatorId);
                 if (!creator) {
                     console.error(`Creator not found for ID: ${creatorId}`);
@@ -49,6 +51,7 @@ export function VideoGrid( props : VideoGridProps) {
                 return <VideoCard
                     key={`${creatorId}/${videoId}`}
                     creator={creator}
+                    creatorState={getCreatorState(props.state, creatorId)}
                     video={video}
                     videoState={videoState}
                     videoLabels={getVideoLabels(props.state, creatorId, videoId)}

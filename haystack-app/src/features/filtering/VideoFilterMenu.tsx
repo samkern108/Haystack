@@ -5,9 +5,19 @@ import "./VideoFilterMenu.scss";
 import { TimeFilterSelector } from "./TimeFilterSelector";
 import { matchesFilterPreset, type Action, type FilterPreset, type CreatorState, type VideoFilterState, type VideoTagState } from "../../state/state";
 import { TagFilterSelector } from "./TagFilterSelector";
+import { getContrastTextColor } from "../../utils/taghelpers";
+
+const presetFallbackColors = ["#8bbde0", "#e8a5b4", "#b5c98b", "#eac278", "#bba5dc"];
 
 export type CreatorFilter = "followed" | "unfollowed" | "all";
-export type WatchedFilter = "yes" | "no" | "all";
+export type WatchedFilter = "yes" | "partial" | "no" | "all";
+
+const watchFilterOptions = [
+  { value: "all", label: "All Videos" },
+  { value: "yes", label: "Watched" },
+  { value: "partial", label: "Partially Watched" },
+  { value: "no", label: "Unwatched" },
+] as const;
 
 interface VideoFilterMenuProps {
   showFilterPresets?: boolean;
@@ -26,6 +36,9 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
   const [presetColor, setPresetColor] = useState("#8bbde0");
 
   const matchesExistingPreset = props.filterPresets.some((preset) => matchesFilterPreset(props.videoFilterState, preset.filters));
+  const watchFilterIndex = watchFilterOptions.findIndex(({ value }) => value === props.videoFilterState.watched);
+  const watchFilter = watchFilterOptions[watchFilterIndex] ?? watchFilterOptions[0];
+  const nextWatchFilter = watchFilterOptions[(watchFilterIndex + 1) % watchFilterOptions.length];
 
   function updateFilters(update: Partial<VideoFilterState>) {
     props.dispatch({
@@ -44,17 +57,6 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
           ? "followed"
           : props.videoFilterState.creator === "followed"
             ? "unfollowed"
-            : "all",
-    });
-  }
-
-  function cycleWatchedFilter() {
-    updateFilters({
-      watched:
-        props.videoFilterState.watched === "all"
-          ? "yes"
-          : props.videoFilterState.watched === "yes"
-            ? "no"
             : "all",
     });
   }
@@ -94,11 +96,13 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
 
           <div className="video-filter-row inline">
             <button
+              type="button"
               className="video-filter-toggle"
-              onClick={cycleWatchedFilter}
+              aria-label={`Watch status: ${watchFilter.label}`}
+              title={`Switch to ${nextWatchFilter.label}`}
+              onClick={() => updateFilters({ watched: nextWatchFilter.value })}
             >
-              {props.videoFilterState.watched === "all" ? "All Videos"
-                : props.videoFilterState.watched === "yes" ? "Watched Videos" : "Unwatched Videos"}
+              {watchFilter.label}
             </button>
           </div>
 
@@ -148,28 +152,42 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
         </div>
         {props.showFilterPresets !== false && (
           <div className="filter-presets" role="group" aria-label="Saved filters">
-            {props.filterPresets.map((preset, index) => (
-              <div key={preset.id} className="filter-tab">
-              <button
-                type="button"
-                className="filter-preset"
-                style={{ "--saved-preset-color": preset.color ?? ["#8bbde0", "#e8a5b4", "#b5c98b", "#eac278", "#bba5dc"][index % 5] } as CSSProperties}
-                aria-pressed={props.activeFilterPresetId === preset.id}
-                onClick={() => props.dispatch({ type: "TOGGLE_FILTER_PRESET", id: preset.id })}
-              >
-                {preset.emoji && <span aria-hidden="true">{preset.emoji} </span>}{preset.name}
-              </button>
-              {props.activeFilterPresetId === preset.id && (
-                <>
-                  {!matchesFilterPreset(props.videoFilterState, preset.filters) && (
-                    <OverwriteFilterButton key={JSON.stringify(props.videoFilterState)} name={preset.name}
-                      onSave={() => props.dispatch({ type: "OVERWRITE_FILTER_PRESET", id: preset.id })} />
+            {props.filterPresets.map((preset, index) => {
+              const fallback = presetFallbackColors[index % presetFallbackColors.length];
+              const color = preset.color ?? fallback;
+              const textColor = getContrastTextColor(color);
+              const active = props.activeFilterPresetId === preset.id;
+
+              return (
+                <div
+                  key={preset.id}
+                  className="filter-tab"
+                  style={{
+                    "--saved-preset-color": textColor ? color : fallback,
+                    "--preset-text-color": textColor ?? getContrastTextColor(fallback),
+                  } as CSSProperties}
+                >
+                  <button
+                    type="button"
+                    className="filter-preset"
+                    title={preset.name}
+                    aria-pressed={active}
+                    onClick={() => props.dispatch({ type: "TOGGLE_FILTER_PRESET", id: preset.id })}
+                  >
+                    {preset.emoji && <span aria-hidden="true">{preset.emoji} </span>}{preset.name}
+                  </button>
+                  {active && (
+                    <>
+                      {!matchesFilterPreset(props.videoFilterState, preset.filters) && (
+                        <OverwriteFilterButton key={JSON.stringify(props.videoFilterState)} name={preset.name}
+                          onSave={() => props.dispatch({ type: "OVERWRITE_FILTER_PRESET", id: preset.id })} />
+                      )}
+                      <DeleteFilterButton name={preset.name} onDelete={() => props.dispatch({ type: "DELETE_FILTER_PRESET", id: preset.id })} />
+                    </>
                   )}
-                  <DeleteFilterButton name={preset.name} onDelete={() => props.dispatch({ type: "DELETE_FILTER_PRESET", id: preset.id })} />
-                </>
-              )}
-              </div>
-            ))}
+                </div>
+              );
+            })}
             {!matchesExistingPreset && (isSaving ? (
               <form className="filter-tab-editor" aria-label="Save filter preset" onSubmit={(event) => {
                 event.preventDefault();
@@ -200,7 +218,17 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
                 </button>
               </form>
             ) : (
-              <button type="button" className="filter-tab-add" onClick={() => setIsSaving(true)}>＋ New filter preset</button>
+              <button
+                type="button"
+                className="filter-tab-add"
+                aria-label="New filter preset"
+                title="New filter preset"
+                onClick={() => setIsSaving(true)}
+              >
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </button>
             ))}
           </div>
         )}

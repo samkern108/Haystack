@@ -76,6 +76,21 @@ export function AboutUsPage() {
       </article>
     </div>  
   </div>
+
+    <section className="form-section" aria-labelledby="homepage-algorithm-heading">
+      <h1 id="homepage-algorithm-heading">How does our algorithm work?</h1>
+      <p>
+        The homepage starts with videos from our curated catalog that match your active filters.
+        In the main feed, we shuffle the creator order and pick one video per creator in each round
+        until the grid fills. If you switch on a playlist filter, we pick from the selected playlists.
+      </p>
+      <p>
+        If a video appears in your homepage grid three times without you opening it, other matching
+        videos get priority for your next 10 homepage visits or refreshes. That video can still appear
+        if there’s room in the grid. Opening it resets the count toward that limit and restores
+        its usual priority on future visits. This rule applies only to the homepage.
+      </p>
+    </section>
 </div>
   );
 };

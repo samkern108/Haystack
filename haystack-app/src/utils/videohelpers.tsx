@@ -1,6 +1,6 @@
-import { matchesIncludedTags, type TagOperator } from "./tagfilterlogic";
+import { matchesIncludedTags, matchesTagFilter, type TagOperator } from "./tagfilterlogic";
 import { hasTag } from "./taghelpers";
-import type { CreatorState, VideoFilterState, VideoTagState } from "../state/state";
+import type { CreatorState, VideoFilterState, VideoState, VideoTagState } from "../state/state";
 import { AllCreators, type Video } from "../state/types";
 import { MAX_VIDEO_FILTER_TIME } from "../features/filtering/constants";
 
@@ -40,6 +40,22 @@ function matchesCreatorFilter(
   return filter === "all" || (filter === "followed" ? followed : !followed);
 }
 
+function getWatchStatus(videoState: VideoState | undefined): Exclude<VideoFilterState["watched"], "all"> {
+  const progress = Math.max(videoState?.currentWatchPercentage ?? 0, videoState?.historicalMaxWatchPercentage ?? 0);
+  return progress > 0.9 ? "yes" : progress >= 0.1 ? "partial" : "no";
+}
+
+function matchesWatchedFilter(videoState: VideoState | undefined, filter: VideoFilterState["watched"]): boolean {
+  return filter === "all" || filter === getWatchStatus(videoState);
+}
+
+export function getVideoResumeSeconds(timecode: string, videoState: VideoState): number {
+  if (getWatchStatus(videoState) !== "partial") return 0;
+  const progress = videoState.currentWatchPercentage ?? videoState.historicalMaxWatchPercentage;
+  const seconds = getDurationInSecondsFromTimecode(timecode) * progress;
+  return Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+}
+
 function getEffectiveVideoTagNames(
   videoId: string,
   tagState: VideoTagState,
@@ -58,13 +74,14 @@ export function filterVideoIdsByIncludedTags(
   tagState: VideoTagState,
   creatorState?: CreatorState,
   operators?: TagOperator[],
-  order?: number[]
+  order?: number[],
+  videos?: Record<string, Video>,
 ): string[] {
   if (includeTagNames.length === 0) return videoIds;
 
   return videoIds.filter((videoId) => {
     const videoTags = getEffectiveVideoTagNames(videoId, tagState, creatorState);
-    return matchesIncludedTags(videoTags, includeTagNames, operators, order);
+    return matchesIncludedTags(videoTags, includeTagNames, operators, order, videos?.[videoId]?.title);
   });
 }
 
@@ -80,14 +97,15 @@ export function filterVideoIdsByExcludedTags(
   videoIds: string[],
   excludeTagNames: string[],
   tagState: VideoTagState,
-  creatorState?: CreatorState
+  creatorState?: CreatorState,
+  videos?: Record<string, Video>,
 ): string[] {
   if (excludeTagNames.length === 0) return videoIds;
 
   return videoIds.filter((videoId) => {
     const videoTags = getEffectiveVideoTagNames(videoId, tagState, creatorState);
 
-    return !excludeTagNames.some((name) => hasTag(videoTags, name));
+    return !excludeTagNames.some((name) => matchesTagFilter(videoTags, name, videos?.[videoId]?.title));
   });
 }
 
@@ -115,7 +133,8 @@ export function filterVideosForCreator(
     tagState,
     creatorState,
     filters.includeTagOperators,
-    filters.includeTagOrder
+    filters.includeTagOrder,
+    inputVideoIds,
   );
 
   const outputVideoIds: [creatorId: string, videoId: string][] = [];
@@ -127,14 +146,7 @@ export function filterVideosForCreator(
 
     const videoState = creatorState.videoStates?.[videoId];
 
-    // WATCHED
-    const watched =
-      (videoState?.historicalMaxWatchPercentage ?? 0) > 0.9;
-
-    if (
-      (filters.watched === "no" && watched) ||
-      (filters.watched === "yes" && !watched)
-    ) continue;
+    if (!matchesWatchedFilter(videoState, filters.watched)) continue;
 
     // TIME
     const duration = getDurationInSecondsFromTimecode(video.timecode);
@@ -150,7 +162,8 @@ export function filterVideosForCreator(
     outputVideoIds.map(([, videoId]) => videoId),
     filters.excludeTags,
     tagState,
-    creatorState
+    creatorState,
+    inputVideoIds,
   );
 
   const finalVideoIdSet = new Set(finalVideoIds);
@@ -187,22 +200,15 @@ export function filterVideosFromPlaylist(
     const videoTags = getEffectiveVideoTagNames(videoId, tagState, creatorStates[creatorId]);
 
     if (
-      !matchesIncludedTags(videoTags, filters.includeTags, filters.includeTagOperators, filters.includeTagOrder)
+      !matchesIncludedTags(videoTags, filters.includeTags, filters.includeTagOperators, filters.includeTagOrder, video.title)
     ) continue;
 
     // EXCLUDE TAGS
     if (
-      filters.excludeTags.some((tag) => hasTag(videoTags, tag))
+      filters.excludeTags.some((tag) => matchesTagFilter(videoTags, tag, video.title))
     ) continue;
 
-    // WATCHED
-    const watched =
-      (videoState?.historicalMaxWatchPercentage ?? 0) > 0.9;
-
-    if (
-      (filters.watched === "no" && watched) ||
-      (filters.watched === "yes" && !watched)
-    ) continue;
+    if (!matchesWatchedFilter(videoState, filters.watched)) continue;
 
     // DURATION
     const duration = getDurationInSecondsFromTimecode(video.timecode);
@@ -239,4 +245,37 @@ export function sameVideo(
   b: [string, string]
 ): boolean {
   return a[0] === b[0] && a[1] === b[1];
+}
+
+type VideoIdPair = [creatorId: string, videoId: string];
+
+export function fillHomepageVideoSlots(
+  previous: (VideoIdPair | null)[],
+  candidates: VideoIdPair[],
+  excludedCreators: ReadonlyMap<number, string>,
+  limit: number,
+): (VideoIdPair | null)[] {
+  const available = new Map(candidates.map((id) => [JSON.stringify(id), id]));
+  const slots = previous.map((id) => {
+    if (id && available.delete(JSON.stringify(id))) return id;
+    return null;
+  });
+
+  for (const index of [...excludedCreators.keys(), ...slots.keys()]) {
+    if (slots[index]) continue;
+    const excludedCreator = excludedCreators.get(index);
+    for (const [key, candidate] of available) {
+      if (candidate[0] === excludedCreator) continue;
+      slots[index] = candidate;
+      available.delete(key);
+      break;
+    }
+  }
+
+  for (const candidate of available.values()) {
+    if (slots.length >= limit) break;
+    slots.push(candidate);
+  }
+
+  return slots;
 }

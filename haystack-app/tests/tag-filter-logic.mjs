@@ -5,7 +5,15 @@ const server = await createServer({ server: { middlewareMode: true, ws: false } 
 try {
   const { matchesIncludedTags, includedTagGroups, remapTagOperators, tagGroupingRanges, remapTagOrder, describeTagFilters } = await server.ssrLoadModule('/src/utils/tagfilterlogic.ts');
   const { initialState, reducer, getCreatorState, getVideoState, getVideoFilterState, getAppliedVideoFilters, DEFAULT_VIDEO_FILTERS, matchesFilterPreset } = await server.ssrLoadModule('/src/state/state.ts');
-  const { filterVideoIdsByIncludedTags, filterVideosForCreator, filterVideosFromPlaylist } = await server.ssrLoadModule('/src/utils/videohelpers.tsx');
+  const { fillHomepageVideoSlots, filterVideoIdsByIncludedTags, filterVideosForCreator, filterVideosFromPlaylist, getVideoResumeSeconds } = await server.ssrLoadModule('/src/utils/videohelpers.tsx');
+  const currentSlots = [['creator-b', 'first'], null, ['creator-c', 'third']];
+  const sameCreator = ['creator-a', 'another'];
+  const replacement = ['creator-b', 'new'];
+  const eligible = [sameCreator, currentSlots[2], currentSlots[0]];
+  const excludedCreators = new Map([[1, 'creator-a']]);
+  assert.deepEqual(fillHomepageVideoSlots(currentSlots, [...eligible, replacement], excludedCreators, 3),
+    [currentSlots[0], replacement, currentSlots[2]]);
+  assert.deepEqual(fillHomepageVideoSlots(currentSlots, eligible, excludedCreators, 3), currentSlots);
   const { AllCreators } = await server.ssrLoadModule('/src/state/types.ts');
   const { loadState } = await server.ssrLoadModule('/src/storage/storage.tsx');
   const [newCreator, knownCreator] = Object.values(AllCreators).filter((creator) => Object.keys(creator.videos).length >= 2);
@@ -109,8 +117,55 @@ try {
   assert.deepEqual(filterVideoIdsByIncludedTags(ids, tags, tagState, creatorState, filters.includeTagOperators), ids.slice(0, 2));
   const candidateVideos = Object.fromEntries(ids.map((id) => [id, creator.videos[id]]));
   const expected = ids.slice(0, 2).map((id) => [creator.ucid, id]);
+  const progressStates = {
+    ...creatorState,
+    videoStates: {
+      [ids[0]]: { currentWatchPercentage: 0.1, historicalMaxWatchPercentage: 0.91 },
+      [ids[1]]: { currentWatchPercentage: 0.9, historicalMaxWatchPercentage: 0.9 },
+      [ids[2]]: { currentWatchPercentage: 0.95 },
+    },
+  };
+  const watchedFilters = { ...DEFAULT_VIDEO_FILTERS, watched: 'yes' };
+  assert.equal(getVideoResumeSeconds('10:00', { currentWatchPercentage: 0.25, historicalMaxWatchPercentage: 0.5 }), 150);
+  assert.equal(getVideoResumeSeconds('10:00', { historicalMaxWatchPercentage: 0.5 }), 300);
+  assert.equal(getVideoResumeSeconds('10:00', { currentWatchPercentage: 0.09 }), 0);
+  assert.equal(getVideoResumeSeconds('10:00', progressStates.videoStates[ids[0]]), 0);
+  const watchedIds = [ids[0], ids[2]].map((id) => [creator.ucid, id]);
+  assert.deepEqual(filterVideosForCreator(creator.ucid, progressStates, watchedFilters, candidateVideos, tagState), watchedIds);
+  assert.deepEqual(filterVideosFromPlaylist(ids.map((id) => [creator.ucid, id]), { [creator.ucid]: progressStates }, {
+    ...watchedFilters, watched: 'partial',
+  }, tagState), [[creator.ucid, ids[1]]]);
+  assert.deepEqual(filterVideosForCreator(creator.ucid, { ...progressStates, videoStates: {
+    [ids[0]]: progressStates.videoStates[ids[0]],
+    [ids[1]]: { currentWatchPercentage: 0.02, historicalMaxWatchPercentage: 0.1 },
+    [ids[2]]: { currentWatchPercentage: 0.09, historicalMaxWatchPercentage: 0.09 },
+  } }, { ...watchedFilters, watched: 'no' }, candidateVideos, tagState), [[creator.ucid, ids[2]]]);
+  const afterReplay = reducer({
+    ...initialState, creatorStates: { [creator.ucid]: progressStates },
+  }, { type: 'SET_WATCH_PERCENTAGE', creatorId: creator.ucid, videoId: ids[2], value: 0.1 });
+  assert.equal(getVideoState(afterReplay, creator.ucid, ids[2]).historicalMaxWatchPercentage, 0.95);
   assert.deepEqual(filterVideosForCreator(creator.ucid, creatorState, filters, candidateVideos, tagState), expected);
   assert.deepEqual(filterVideosFromPlaylist(ids.map((id) => [creator.ucid, id]), { [creator.ucid]: creatorState }, filters, tagState), expected);
+  const keywordVideos = {
+    [ids[0]]: { ...candidateVideos[ids[0]], title: 'A New Space Station' },
+    [ids[1]]: { ...candidateVideos[ids[1]], title: 'A Space Station Trailer' },
+    [ids[2]]: { ...candidateVideos[ids[2]], title: 'A Station in Space' },
+  };
+  const keywordFilters = {
+    ...DEFAULT_VIDEO_FILTERS,
+    includeTags: ['A', '“space station”', 'C'],
+    includeTagOperators: ['and', 'or'],
+    excludeTags: ['"trailer"'],
+  };
+  assert.deepEqual(filterVideosForCreator(creator.ucid, creatorState, keywordFilters, keywordVideos, tagState), [expected[0]]);
+  const playlistKeyword = `"${creator.videos[ids[0]].title.toUpperCase()}"`;
+  const playlistCandidates = ids.map((id) => [creator.ucid, id]);
+  const playlistCreatorStates = { [creator.ucid]: creatorState };
+  const playlistKeywordFilters = { ...DEFAULT_VIDEO_FILTERS, includeTags: ['B', playlistKeyword], includeTagOperators: ['and'] };
+  assert.deepEqual(filterVideosFromPlaylist(playlistCandidates, playlistCreatorStates, playlistKeywordFilters, tagState), [expected[0]]);
+  assert.deepEqual(filterVideosFromPlaylist(playlistCandidates, playlistCreatorStates, {
+    ...playlistKeywordFilters, excludeTags: [playlistKeyword],
+  }, tagState), []);
   // Inherited tags participate in AND, except where explicitly excluded.
   assert.deepEqual(filterVideoIdsByIncludedTags(ids, ['A', 'B'], tagState, {
     ...creatorState, tags: ['B'], videoStates: { [ids[2]]: { creatorTagExceptions: ['B'] } },

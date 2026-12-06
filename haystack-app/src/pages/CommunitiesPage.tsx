@@ -1,8 +1,9 @@
+import { CreatorActionsPopover } from "../features/creators/CreatorActionsPopover";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CreatorAvatar } from "../features/creators/CreatorAvatar";
 import { AppRoutes } from "../features/nav/routes";
-import { getCommunityCreatorIds, type Action, type AppState, type Community } from "../state/state";
+import { getCreatorState, getCommunityCreatorIds, type Action, type AppState, type Community } from "../state/state";
 import { AllCreators } from "../state/types";
 import { hasTag, sameTag } from "../utils/taghelpers";
 import "./CommunitiesPage.css";
@@ -108,10 +109,12 @@ function CommunityDetail({ community, state, dispatch }: CommunitiesPageProps & 
               return (
                 <li key={creatorId}>
                   {creator ? (
-                    <Link to={AppRoutes.creator(creatorId)}>
-                      <CreatorAvatar url={creator.avatar.url} name="" />
-                      {creator.name}
-                    </Link>
+                    <CreatorActionsPopover creatorId={creatorId} creatorName={creator.name} creatorState={getCreatorState(state, creatorId)} dispatch={dispatch}>
+                      <Link to={AppRoutes.creator(creatorId)}>
+                        <CreatorAvatar url={creator.avatar.url} name="" />
+                        {creator.name}
+                      </Link>
+                    </CreatorActionsPopover>
                   ) : <span>Unavailable creator ({creatorId})</span>}
                   {community.creatorIds.includes(creatorId) ? <button
                     type="button"
