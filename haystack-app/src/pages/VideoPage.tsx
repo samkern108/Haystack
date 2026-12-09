@@ -3,12 +3,14 @@ import { Link, useParams } from "react-router-dom";
 import { getCreatorState, getTagsForVideo, getVideoState, getVideoLabels, type Action, type AppState, type VideoState } from "../state/state";
 import LabelSelector from "../features/labels/LabelSelector";
 import { CommentCard } from "../features/comments/CommentCard";
+import { CommentIcon } from "../features/labels/icons";
+import { TooltipTrigger } from "../features/ui/Tooltip";
 import { AppRoutes } from "../features/nav/routes";
 import { getVideoById, getVideoResumeSeconds } from "../utils/videohelpers";
 import { getCreatorById } from "../utils/creatorhelpers";
 import { type Creator, type Video} from "../state/types";
 import { VideoStrip } from "../features/videos/VideoStrip";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { VideoTags } from "../features/videos/VideoTags";
 import './VideoPage.css'
 
@@ -17,14 +19,16 @@ interface VideoPageProps {
   dispatch: React.ActionDispatch<[Action]>;
 }
 
-function VideoPageComment({ creatorId, video, comment, dispatch }: {
+function VideoPageComment({ creatorId, video, comment, color, dispatch }: {
   creatorId: string;
   video: Video;
   comment?: string;
+  color?: string;
   dispatch: VideoPageProps["dispatch"];
 }) {
   const [editing, setEditing] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const buttonLabel = editing ? "Close editor" : comment ? "Edit comment" : "Add a comment";
 
   function closeEditor() {
     setEditing(false);
@@ -32,28 +36,35 @@ function VideoPageComment({ creatorId, video, comment, dispatch }: {
   }
 
   return (
-    <section className="video-page-comment" aria-labelledby="video-page-comment-heading">
-      <div className="video-page-comment-header">
-        <h2 id="video-page-comment-heading">Your comment</h2>
+    <section className="video-page-comment" aria-label="Your comment">
+      <div className="video-page-comment-row">
         <button
           ref={buttonRef}
           type="button"
-          aria-expanded={editing}
-          onClick={() => setEditing(!editing)}
+          className="comment-button"
+          style={{ "--video-comment-color": color } as CSSProperties}
+          aria-label={buttonLabel}
+          aria-expanded={comment ? editing : undefined}
+          onClick={(event) => {
+            if (comment) setEditing(!editing);
+            else event.currentTarget.nextElementSibling?.querySelector("textarea")?.focus();
+          }}
         >
-          {editing ? "Close editor" : comment ? "Edit comment" : "Add a comment"}
+          <TooltipTrigger text={buttonLabel}><CommentIcon aria-hidden="true" /></TooltipTrigger>
         </button>
+        {editing || !comment ? (
+          <CommentCard
+            creatorId={creatorId}
+            video={video}
+            comment={comment}
+            dispatch={dispatch}
+            onClose={closeEditor}
+            showVideoTitle={false}
+            inline
+            autoFocus={editing}
+          />
+        ) : <p>{comment}</p>}
       </div>
-      {editing ? (
-        <CommentCard
-          creatorId={creatorId}
-          video={video}
-          comment={comment}
-          dispatch={dispatch}
-          onClose={closeEditor}
-          showVideoTitle={false}
-        />
-      ) : comment && <p>{comment}</p>}
     </section>
   );
 }
@@ -122,8 +133,6 @@ function VideoPlayer({ creatorId, video, videoState, dispatch }: {
     if (!container) return;
 
     const iframe = document.createElement("iframe");
-    iframe.width = "100%";
-    iframe.height = "600";
     const params = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin });
     if (startSeconds > 0) params.set("start", String(startSeconds));
     iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?${params}`;
@@ -133,6 +142,7 @@ function VideoPlayer({ creatorId, video, videoState, dispatch }: {
 
     let cancelled = false;
     let player: YT.Player | undefined;
+    let playerReady = false;
     let watchInterval: number | undefined;
     let hasPlayed = false;
 
@@ -154,10 +164,39 @@ function VideoPlayer({ creatorId, video, videoState, dispatch }: {
       watchInterval = undefined;
     }
 
+    function handlePlaybackKey(event: KeyboardEvent) {
+      if (!player || !playerReady || event.defaultPrevented || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const target = event.target;
+      if (target instanceof Element && target.closest(
+        'input, textarea, select, [contenteditable], [role="textbox"], [role="slider"], dialog',
+      )) return;
+
+      if (event.key === " ") {
+        event.preventDefault();
+        if (event.repeat) return;
+        const state = player.getPlayerState();
+        if (state === window.YT.PlayerState.PLAYING || state === window.YT.PlayerState.BUFFERING) {
+          player.pauseVideo();
+        } else {
+          player.playVideo();
+        }
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        const duration = player.getDuration();
+        if (!(duration > 0)) return;
+        event.preventDefault();
+        const offset = event.key === "ArrowLeft" ? -5 : 5;
+        player.seekTo(Math.max(0, Math.min(duration, player.getCurrentTime() + offset)), true);
+      }
+    }
+
+    window.addEventListener("keydown", handlePlaybackKey);
     loadYouTubeAPI().then((api) => {
       if (cancelled) return;
       player = new api.Player(iframe, {
         events: {
+          onReady: () => { playerReady = true; },
           onStateChange: ({ data }) => {
             if (cancelled) return;
             if (data === api.PlayerState.PLAYING) {
@@ -176,6 +215,7 @@ function VideoPlayer({ creatorId, video, videoState, dispatch }: {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("keydown", handlePlaybackKey);
       stopWatchTracking();
       recordWatchProgress();
       player?.destroy();
@@ -202,6 +242,9 @@ export function VideoPage(props: VideoPageProps) {
   const videoState = getVideoState(props.state, creator.ucid, video.video_id);
   if (!videoState) return null;
 
+  const videoLabels = getVideoLabels(props.state, creator.ucid, video.video_id);
+  const videoLabel = videoLabels.find((label) => label.id === videoState.videoLabelId) ?? videoLabels[0];
+
   return (
     <div id="video-page">
       <VideoPlayer
@@ -220,7 +263,7 @@ export function VideoPage(props: VideoPageProps) {
             video={video}
             creator={creator}
             videoState={videoState}
-            videoLabels={getVideoLabels(props.state, creator.ucid, video.video_id)}
+            videoLabels={videoLabels}
             layout="horizontal"
             dispatch={props.dispatch}
           />
@@ -246,6 +289,7 @@ export function VideoPage(props: VideoPageProps) {
         creatorId={creator.ucid}
         video={video}
         comment={videoState.comment}
+        color={videoLabel?.color}
         dispatch={props.dispatch}
       />
 

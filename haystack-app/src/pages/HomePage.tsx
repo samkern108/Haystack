@@ -55,13 +55,9 @@ export function HomePage(props: HomePageProps) {
   const { creatorStates } = props.state;
 
   const videoIdsFromPlaylist = useMemo(() => {
-    const selectedPlaylistIds = [
-      ...(filters.inWatchLater ? ["watchlater"] : []),
-      ...(filters.inLove ? ["love"] : []),
-    ];
+    if (!filters.inWatchLater) return [];
     const seen = new Set<string>();
-    const playlistVideoIds = selectedPlaylistIds
-      .flatMap((id) => props.state.playlistStates[id]?.videoIds ?? [])
+    const playlistVideoIds = (props.state.playlistStates.watchlater?.videoIds ?? [])
       .filter(([creatorId, videoId]) => {
         const key = JSON.stringify([creatorId, videoId]);
         if (creatorStates[creatorId]?.doNotShow || hiddenVideoIds.has(key) || seen.has(key)) return false;
@@ -108,7 +104,7 @@ export function HomePage(props: HomePageProps) {
     return ids;
   }, [creatorsList, props.state.creatorStates, props.state.videoTagState, filters, maxVideos, isDeprioritized, hiddenVideoIds]);
 
-  const hasPlaylistFilter = filters.inWatchLater || filters.inLove;
+  const hasPlaylistFilter = filters.inWatchLater;
   const candidates = useMemo(
     () => hasPlaylistFilter
       ? videoIdsFromPlaylist.toSorted((a, b) => Number(isDeprioritized(a)) - Number(isDeprioritized(b)))

@@ -33,6 +33,7 @@ interface VideoCardProps {
   creatorTags: VideoTag[];
   displayCreator: boolean;
   thumbnailOnly?: boolean;
+  floatingPopover?: boolean;
   dispatch: React.ActionDispatch<[action: Action]>;
 }
 
@@ -46,13 +47,16 @@ export function VideoCard( props : VideoCardProps) {
 
   useLayoutEffect(() => {
     const popover = popoverRef.current;
-    if (!isOpen || !popover) return;
+    const card = popover?.parentElement;
+    if (!isOpen || !popover || !card) return;
 
     const viewport = window.visualViewport;
     const filterBar = document.querySelector(".persistent-video-filters");
     const controls = popover.querySelector(".video-popover-controls");
     const body = popover.querySelector(".video-popover-body");
     if (!controls || !body) return;
+
+    if (props.floatingPopover) popover.showPopover();
 
     let lift = 0;
     let heightLimit: number | undefined;
@@ -62,6 +66,13 @@ export function VideoCard( props : VideoCardProps) {
       const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
       const topLimit = Math.max(viewportTop, filterBar?.getBoundingClientRect().bottom ?? viewportTop) + 2;
       const bottomLimit = viewportBottom - 8;
+      if (props.floatingPopover) {
+        const { top, left } = card.getBoundingClientRect();
+        popover.style.setProperty("--popover-anchor-top", `${top + card.clientTop}px`);
+        popover.style.setProperty("--popover-anchor-left", `${left + card.clientLeft}px`);
+        popover.style.setProperty("--popover-anchor-width", `${card.clientWidth}px`);
+        popover.style.setProperty("--popover-anchor-height", `${card.clientHeight}px`);
+      }
       const { top } = popover.getBoundingClientRect();
       const leadingTab = controls.querySelector('[data-front="true"]')
         ?? controls.querySelector(".label-selector-button:hover")
@@ -73,7 +84,7 @@ export function VideoCard( props : VideoCardProps) {
       const style = getComputedStyle(popover);
       const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       const outset = parseFloat(style.getPropertyValue("--popover-outset"));
-      const naturalHeight = Math.max(body.scrollHeight + padding, (popover.parentElement?.clientHeight ?? 0) + 2 * outset);
+      const naturalHeight = Math.max(body.scrollHeight + padding, card.clientHeight + 2 * outset);
       const availableHeight = Math.max(padding, Math.floor(bottomLimit - topLimit - tabOverhang));
       const nextLimit = naturalHeight > availableHeight ? availableHeight : undefined;
 
@@ -97,6 +108,7 @@ export function VideoCard( props : VideoCardProps) {
     fitPopover();
     const observer = new ResizeObserver(fitPopover);
     observer.observe(popover);
+    if (props.floatingPopover) observer.observe(card);
     if (filterBar) observer.observe(filterBar);
     const contentObserver = new MutationObserver(fitPopover);
     contentObserver.observe(controls, { subtree: true, attributeFilter: ["aria-pressed", "data-front"] });
@@ -108,6 +120,7 @@ export function VideoCard( props : VideoCardProps) {
     viewport?.addEventListener("scroll", fitPopover);
     viewport?.addEventListener("resize", fitPopover);
     return () => {
+      if (popover.matches(":popover-open")) popover.hidePopover();
       observer.disconnect();
       contentObserver.disconnect();
       controls.removeEventListener("pointerover", fitPopover);
@@ -120,7 +133,7 @@ export function VideoCard( props : VideoCardProps) {
       popover.style.removeProperty("--popover-height-limit");
       popover.removeAttribute("data-viewport-constrained");
     };
-  }, [isOpen]);
+  }, [isOpen, props.floatingPopover]);
 
   const videoLabel = props.videoLabels.find((label) => label.id === props.videoState.videoLabelId) ?? props.videoLabels[0];
   const cardBackground = videoLabel
@@ -215,6 +228,7 @@ export function VideoCard( props : VideoCardProps) {
       <div
         ref={popoverRef}
         className="video-card-popover"
+        popover={props.floatingPopover ? "manual" : undefined}
         style={videoLabel ? {
           "--popover-dither-color": videoLabel.color,
           "--popover-label-border": borderGradient ?? `linear-gradient(${borderColors[0]}, ${borderColors[0]})`,

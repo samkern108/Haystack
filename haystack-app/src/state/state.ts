@@ -43,11 +43,11 @@ export interface VideoFilterState {
   includeTagOrder?: number[];
   excludeTags: string[];
   inWatchLater: boolean;
-  inLove: boolean;
+  releaseAge?: { direction: "older" | "newer"; minutes: number };
 }
 
 export type FilterPresetValues = Pick<VideoFilterState,
-  "creator" | "watched" | "minTime" | "maxTime" | "includeTags" | "includeTagOperators" | "includeTagOrder" | "excludeTags">;
+  "creator" | "watched" | "minTime" | "maxTime" | "includeTags" | "includeTagOperators" | "includeTagOrder" | "excludeTags" | "releaseAge">;
 
 export interface FilterPreset {
   color?: string;
@@ -67,6 +67,7 @@ function presetValues(filters: VideoFilterState): FilterPresetValues {
     includeTagOperators: remapTagOperators(filters.includeTags, filters.includeTags, filters.includeTagOperators),
     includeTagOrder: [...(filters.includeTagOrder ?? [])],
     excludeTags: [...filters.excludeTags],
+    releaseAge: filters.releaseAge,
   };
 }
 
@@ -77,6 +78,8 @@ export function matchesFilterPreset(filters: FilterPresetValues, preset: FilterP
   };
   return filters.creator === preset.creator && filters.watched === preset.watched
     && filters.minTime === preset.minTime && filters.maxTime === preset.maxTime
+    && filters.releaseAge?.direction === preset.releaseAge?.direction
+    && filters.releaseAge?.minutes === preset.releaseAge?.minutes
     && includedTagSignature(filters.includeTags, filters.includeTagOperators, filters.includeTagOrder) === includedTagSignature(preset.includeTags, preset.includeTagOperators, preset.includeTagOrder)
     && sameTags(filters.excludeTags, preset.excludeTags);
 }
@@ -212,7 +215,6 @@ export const DEFAULT_VIDEO_FILTERS: VideoFilterState = {
   includeTags: [],
   excludeTags: [],
   inWatchLater: false,
-  inLove: false,
 };
 
 export const DEFAULT_VIDEO_TAGS: VideoTagState = {
@@ -738,7 +740,7 @@ export function reducer(state: AppState, action: Action): AppState {
         videoFilterStates: {
           ...getVideoFilterState(state),
           ...presetValues(deactivating ? DEFAULT_VIDEO_FILTERS : {
-            ...getVideoFilterState(state), ...preset.filters,
+            ...getVideoFilterState(state), ...preset.filters, releaseAge: preset.filters.releaseAge,
           }),
         },
       };

@@ -147,12 +147,17 @@
   height:24px;
 }
 
+.creator-actions-anchor .video-creator p {
+  margin: 0;
+}
+
 .video-card-popover {
   --popover-outset: 4px;
   --popover-thumbnail-growth: 0.04;
   --popover-inline-outset: calc(var(--popover-outset) + (50% - var(--video-card-inset)) * var(--popover-thumbnail-growth));
   --popover-padding: calc(var(--video-card-inset) + var(--popover-outset));
-  --popover-paper: linear-gradient(var(--color-surface), var(--color-surface));
+  --popover-background: #fdfbf6;
+  --popover-paper: linear-gradient(var(--popover-background), var(--popover-background));
   --popover-dither-ink: color-mix(in srgb, var(--popover-dither-color, gray) 10%, transparent);
   position: absolute;
   isolation: isolate;
@@ -176,6 +181,10 @@
   animation: popover-in 150ms forwards;
 }
 
+[data-theme="dark"] .video-card-popover {
+  --popover-background: #35485a;
+}
+
 .video-card-popover::before {
   content: "";
   position: absolute;
@@ -189,6 +198,21 @@
     var(--popover-paper) padding-box,
     var(--popover-label-border, var(--popover-paper)) border-box;
   pointer-events: none;
+}
+
+.video-card-popover[popover] {
+  --popover-inline-outset: calc(var(--popover-outset) + (var(--popover-anchor-width) / 2 - var(--video-card-inset)) * var(--popover-thumbnail-growth));
+  position: fixed;
+  inset: auto;
+  top: calc(var(--popover-anchor-top) - var(--popover-outset) - var(--popover-lift, 0px));
+  left: calc(var(--popover-anchor-left) - var(--popover-inline-outset));
+  width: calc(var(--popover-anchor-width) + 2 * var(--popover-inline-outset));
+  min-height: calc(var(--popover-anchor-height) + 2 * var(--popover-outset));
+  margin: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  overflow: visible;
 }
 
 .video-popover-body {
@@ -256,11 +280,14 @@
   filter: drop-shadow(1px 1px 1px rgba(100, 100, 0, .4));
 }
 
-.video-card-title-row .comment-button {
+.video-card-title-row button.comment-button {
   grid-column: 3;
+}
+
+button.comment-button {
   position: relative;
-  width: var(--comment-button-size);
-  height: var(--comment-button-size);
+  width: var(--comment-button-size, 34px);
+  height: var(--comment-button-size, 34px);
   border-radius: 50%;
   background:
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 16%) 0.4px, transparent 0.9px) 0 0 / 4px 5px,
@@ -270,11 +297,11 @@
   cursor: pointer;
 }
 
-.video-card-title-row .comment-button:hover {
+button.comment-button:hover {
   transform: translateY(-2px);
 }
 
-.video-card-title-row .comment-button .tooltip-trigger {
+button.comment-button .tooltip-trigger {
   width: 18px;
   height: 18px;
 }

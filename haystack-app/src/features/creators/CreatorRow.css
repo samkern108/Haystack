@@ -35,6 +35,12 @@ main {
   min-width: 0;
 }
 
+.creator-actions-anchor {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: top;
+}
+
 .creator-actions-popover {
   position: absolute;
   inset-block-start: 100%;

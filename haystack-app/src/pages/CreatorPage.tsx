@@ -32,7 +32,7 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
   }
 
   const filters = getAppliedVideoFilters(state);
-  const filtersApplied = filters.inWatchLater || filters.inLove || !matchesFilterPreset(filters, DEFAULT_VIDEO_FILTERS);
+  const filtersApplied = filters.inWatchLater || !matchesFilterPreset(filters, DEFAULT_VIDEO_FILTERS);
   const creatorState = getCreatorState(state, creator.ucid);
   let videoIds = filterVideosForCreator(
         creator.ucid,
@@ -42,16 +42,12 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
         state.videoTagState
       );
 
-  if (filters.inWatchLater || filters.inLove) {
-    const selectedPlaylistIds = [
-      ...(filters.inWatchLater ? ["watchlater"] : []),
-      ...(filters.inLove ? ["love"] : []),
-    ];
-    const playlistVideoIds = new Set(selectedPlaylistIds.flatMap((id) =>
-      (state.playlistStates[id]?.videoIds ?? [])
+  if (filters.inWatchLater) {
+    const playlistVideoIds = new Set(
+      (state.playlistStates.watchlater?.videoIds ?? [])
         .filter(([id]) => id === creator.ucid)
         .map(([, videoId]) => videoId)
-    ));
+    );
     videoIds = videoIds.filter(([, videoId]) => playlistVideoIds.has(videoId));
   }
 

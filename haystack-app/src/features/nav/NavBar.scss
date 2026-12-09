@@ -46,37 +46,6 @@
   border-radius: 50%;
 }
 
-.playlist-filters {
-  display: flex;
-  gap: 4px;
-
-  &[data-paused="true"] {
-    filter: grayscale(1) opacity(0.55);
-  }
-}
-
-.playlist-filter {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 4px;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-
-  svg {
-    width: 100%;
-    height: 100%;
-  }
-}
-
-.playlist-filter-love[aria-pressed="true"] { color: var(--color-love); }
-.playlist-filter-watch-later[aria-pressed="true"] { color: var(--color-watchlater); }
-
-
-
 .nav-bar a {
   background: var(--color-button-background);
   border-radius: 6px;

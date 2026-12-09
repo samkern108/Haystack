@@ -82,7 +82,7 @@ export function AboutUsPage() {
       <p>
         The homepage starts with videos from our curated catalog that match your active filters.
         In the main feed, we shuffle the creator order and pick one video per creator in each round
-        until the grid fills. If you switch on a playlist filter, we pick from the selected playlists.
+        until the grid fills. If you turn on the Watch Later filter, we pick from your Watch Later playlist.
       </p>
       <p>
         If a video appears in your homepage grid three times without you opening it, other matching

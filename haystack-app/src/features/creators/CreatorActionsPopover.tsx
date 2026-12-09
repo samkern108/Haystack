@@ -16,23 +16,33 @@ interface CreatorActionsPopoverProps {
 export function CreatorActionsPopover({
   children, creatorId, creatorName, creatorState, dispatch, onRecommendationOpenChange,
 }: CreatorActionsPopoverProps) {
-  const hover = useDelayedHover(50);
+  const hover = useDelayedHover(150);
   const [focused, setFocused] = useState(false);
   const [recommendationOpen, setRecommendationOpen] = useState(false);
 
   return (
     <div
       className="creator-actions-trigger"
-      onPointerEnter={hover.onPointerEnter}
-      onPointerLeave={hover.onPointerLeave}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
     >
-      {children}
+      <div
+        className="creator-actions-anchor"
+        onPointerEnter={hover.onPointerEnter}
+        onPointerLeave={hover.onPointerLeave}
+      >
+        {children}
+      </div>
       {(hover.hovered || focused || recommendationOpen) && (
-        <div className="creator-actions-popover" role="group" aria-label={`Actions for ${creatorName}`}>
+        <div
+          className="creator-actions-popover"
+          role="group"
+          aria-label={`Actions for ${creatorName}`}
+          onPointerEnter={hover.onPointerEnter}
+          onPointerLeave={hover.onPointerLeave}
+        >
           <CreatorActions
             creatorId={creatorId}
             creatorName={creatorName}

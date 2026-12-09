@@ -1,4 +1,5 @@
 import { useDelayedHover } from "../../utils/hoverlogic";
+import "./Tooltip.css";
 
 interface TooltipTriggerProps {
   children: React.ReactNode;

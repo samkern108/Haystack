@@ -46,6 +46,7 @@ export function VideoStrip( props : VideoStripProps) {
                     allTags={Object.values(props.state.videoTagState.allTags)}
                     creatorTags={getTagsForCreator(props.state, creator.ucid)}
                     displayCreator={props.displayCreator}
+                    floatingPopover
                     dispatch={props.dispatch}
                 />
             );

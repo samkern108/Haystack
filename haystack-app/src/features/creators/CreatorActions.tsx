@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Action, CreatorState } from "../../state/state";
 import { AppRoutes } from "../nav/routes";
+import { FollowIcon } from "../labels/icons";
 import "./CreatorRow.css";
 
 interface CreatorActionsProps {
@@ -43,9 +44,7 @@ export function CreatorActions({ creatorId, creatorName, creatorState, dispatch,
         title={creatorState.followed ? "Unfollow this creator" : "Follow this creator"}
         onClick={() => toggleCreatorFlag("followed")}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        <FollowIcon aria-hidden="true" />
       </button>
 
       <button

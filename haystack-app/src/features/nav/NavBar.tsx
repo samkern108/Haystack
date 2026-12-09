@@ -6,7 +6,6 @@ import { type Action, type FilterPreset, type CreatorState, type VideoFilterStat
 import { useTheme } from "../../hooks/useTheme";
 
 import './NavBar.scss';
-import { PlaylistFilters } from "../filtering/PlaylistFilters";
 
 const filterPresetsEnabled = true;
 
@@ -64,10 +63,6 @@ export function NavBar(props: NavBarProps) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </form>
-        
-
-        <PlaylistFilters videoFiltersPaused={props.videoFiltersPaused} videoFilterState={props.videoFilterState} dispatch={props.dispatch} />
-
 
         <NavLink to="/collections" className={({ isActive }) => isActive ? "active" : ""}>Collections</NavLink>
 

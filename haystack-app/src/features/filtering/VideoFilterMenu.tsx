@@ -2,6 +2,10 @@ import { describeTagFilters } from "../../utils/tagfilterlogic";
 import { useId, useState, type CSSProperties } from "react";
 
 import "./VideoFilterMenu.scss";
+import { WatchLaterFilter } from "./WatchLaterFilter";
+import { ReleaseAgeFilter } from "./ReleaseAgeFilter";
+import { FollowIcon } from "../labels/icons";
+import { TooltipTrigger } from "../ui/Tooltip";
 import { TimeFilterSelector } from "./TimeFilterSelector";
 import { matchesFilterPreset, type Action, type FilterPreset, type CreatorState, type VideoFilterState, type VideoTagState } from "../../state/state";
 import { TagFilterSelector } from "./TagFilterSelector";
@@ -12,11 +16,19 @@ const presetFallbackColors = ["#8bbde0", "#e8a5b4", "#b5c98b", "#eac278", "#bba5
 export type CreatorFilter = "followed" | "unfollowed" | "all";
 export type WatchedFilter = "yes" | "partial" | "no" | "all";
 
+const infinityIconPath = "M12 12c-2-2.5-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.5 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.5-5.5-4Z";
+
+const creatorFilterOptions = [
+  { value: "all", label: "All Creators" },
+  { value: "followed", label: "Followed Creators" },
+  { value: "unfollowed", label: "Unfollowed Creators" },
+] as const;
+
 const watchFilterOptions = [
-  { value: "all", label: "All Videos" },
-  { value: "yes", label: "Watched" },
-  { value: "partial", label: "Partially Watched" },
-  { value: "no", label: "Unwatched" },
+  { value: "all", label: "All Videos", iconPath: infinityIconPath },
+  { value: "yes", label: "Watched", iconPath: "m5 12 4 4L19 6" },
+  { value: "partial", label: "Partially Watched", iconPath: "M9 2h6m-3 0v3m5.5 2.5L19 6M12 9v4l2 2m6-2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" },
+  { value: "no", label: "Unwatched", iconPath: "m6 6 12 12M18 6 6 18" },
 ] as const;
 
 interface VideoFilterMenuProps {
@@ -36,6 +48,9 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
   const [presetColor, setPresetColor] = useState("#8bbde0");
 
   const matchesExistingPreset = props.filterPresets.some((preset) => matchesFilterPreset(props.videoFilterState, preset.filters));
+  const creatorFilterIndex = creatorFilterOptions.findIndex(({ value }) => value === props.videoFilterState.creator);
+  const creatorFilter = creatorFilterOptions[creatorFilterIndex] ?? creatorFilterOptions[0];
+  const nextCreatorFilter = creatorFilterOptions[(creatorFilterIndex + 1) % creatorFilterOptions.length];
   const watchFilterIndex = watchFilterOptions.findIndex(({ value }) => value === props.videoFilterState.watched);
   const watchFilter = watchFilterOptions[watchFilterIndex] ?? watchFilterOptions[0];
   const nextWatchFilter = watchFilterOptions[(watchFilterIndex + 1) % watchFilterOptions.length];
@@ -47,17 +62,6 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
         ...props.videoFilterState,
         ...update,
       },
-    });
-  }
-
-  function cycleCreatorFilter() {
-    updateFilters({
-      creator:
-        props.videoFilterState.creator === "all"
-          ? "followed"
-          : props.videoFilterState.creator === "followed"
-            ? "unfollowed"
-            : "all",
     });
   }
 
@@ -84,27 +88,55 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
               )}
             </svg>
           </button>
-          <div className="video-filter-row inline">
-            <button
-              className="video-filter-toggle"
-              onClick={cycleCreatorFilter}
-            >
-              {props.videoFilterState.creator === "all" ? "All Creators"
-                : props.videoFilterState.creator === "followed" ? "Followed Creators" : "Unfollowed Creators"}
-            </button>
+          <div className="video-filter-row inline icon-filter-row">
+            <TooltipTrigger text={creatorFilter.label}>
+              <button
+                type="button"
+                className="icon-filter-toggle"
+                aria-label={`Creator filter: ${creatorFilter.label}`}
+                onClick={() => updateFilters({ creator: nextCreatorFilter.value })}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="7" r="3.5" />
+                  <path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2" />
+                </svg>
+                {creatorFilter.value === "followed" ? (
+                  <FollowIcon aria-hidden="true" />
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    {creatorFilter.value === "unfollowed"
+                      ? <circle cx="12" cy="12" r="5" />
+                      : <path d={infinityIconPath} />}
+                  </svg>
+                )}
+              </button>
+            </TooltipTrigger>
           </div>
 
-          <div className="video-filter-row inline">
-            <button
-              type="button"
-              className="video-filter-toggle"
-              aria-label={`Watch status: ${watchFilter.label}`}
-              title={`Switch to ${nextWatchFilter.label}`}
-              onClick={() => updateFilters({ watched: nextWatchFilter.value })}
-            >
-              {watchFilter.label}
-            </button>
+          <div className="video-filter-row inline icon-filter-row">
+            <TooltipTrigger text={watchFilter.value === "all" ? watchFilter.label : `${watchFilter.label} videos`}>
+              <button
+                type="button"
+                className="icon-filter-toggle"
+                aria-label={`Watch status: ${watchFilter.label}`}
+                onClick={() => updateFilters({ watched: nextWatchFilter.value })}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="7" width="18" height="13" rx="2" />
+                  <path d="m8 3 4 4 4-4" />
+                </svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={watchFilter.iconPath} />
+                </svg>
+              </button>
+            </TooltipTrigger>
           </div>
+
+          <ReleaseAgeFilter
+            value={props.videoFilterState.releaseAge}
+            onChange={(releaseAge) => updateFilters({ releaseAge })}
+          />
+          <WatchLaterFilter videoFilterState={props.videoFilterState} dispatch={props.dispatch} />
 
           <div className="video-filter-row" role="group" aria-label="Video duration">
             <TimeFilterSelector

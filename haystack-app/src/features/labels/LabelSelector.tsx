@@ -5,7 +5,6 @@ import type { Creator, Video } from "../../state/types";
 import { getVideoLabelIcon } from "./icons";
 import { TooltipTrigger } from "../ui/Tooltip";
 import "../videos/VideoCard.css";
-import "../ui/Tooltip.css"
 
 interface LabelSelectorProps {
   creator: Creator;

@@ -8,7 +8,7 @@ export function getVideoById(creatorId: string, videoId: string): Video {
   return AllCreators[creatorId]?.videos?.[videoId];
 }
 
-const releaseAgeUnitMinutes = {
+export const releaseAgeUnitMinutes = {
   s: 1 / 60,
   min: 1,
   h: 60,
@@ -18,14 +18,24 @@ const releaseAgeUnitMinutes = {
   y: 365 * 24 * 60,
 } as const;
 
+function getReleaseAgeMinutes(date: string | undefined): number | undefined {
+  const match = date?.trim().match(/^(\d+)\s*(s|min|h|d|w|mo|y)\s+ago$/i);
+  if (!match) return undefined;
+  return Number(match[1]) * releaseAgeUnitMinutes[match[2].toLowerCase() as keyof typeof releaseAgeUnitMinutes];
+}
+
+function matchesReleaseAge(date: string, filter: VideoFilterState["releaseAge"]): boolean {
+  if (!filter) return true;
+  const age = getReleaseAgeMinutes(date);
+  if (age === undefined) return false;
+  return filter.direction === "older" ? age >= filter.minutes : age < filter.minutes;
+}
+
 export function sortVideosByReleaseDate(videoIds: [creatorId: string, videoId: string][]): typeof videoIds {
   return videoIds
     .map((id) => {
       const date = getVideoById(...id)?.release_date;
-      const match = date?.match(/^(\d+)\s*(s|min|h|d|w|mo|y)\s+ago$/i);
-      const age = match
-        ? Number(match[1]) * releaseAgeUnitMinutes[match[2].toLowerCase() as keyof typeof releaseAgeUnitMinutes]
-        : Number.MAX_VALUE;
+      const age = getReleaseAgeMinutes(date) ?? Number.MAX_VALUE;
       return { id, age };
     })
     .sort((a, b) => a.age - b.age)
@@ -142,7 +152,7 @@ export function filterVideosForCreator(
   // Apply watched and duration filters.
   for (const videoId of candidateVideoIds) {
     const video = inputVideoIds[videoId];
-    if (!video) continue;
+    if (!video || !matchesReleaseAge(video.release_date, filters.releaseAge)) continue;
 
     const videoState = creatorState.videoStates?.[videoId];
 
@@ -192,7 +202,7 @@ export function filterVideosFromPlaylist(
     if (!matchesCreatorFilter(creatorStates[creatorId], filters.creator)) continue;
 
     const video = getVideoById(creatorId, videoId);
-    if (!video) continue;
+    if (!video || !matchesReleaseAge(video.release_date, filters.releaseAge)) continue;
 
     const videoState = creatorStates[creatorId]?.videoStates?.[videoId];
 
