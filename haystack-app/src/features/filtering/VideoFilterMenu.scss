@@ -397,6 +397,7 @@
 }
 
 .video-filter-menu.persistent-filter-menu {
+  --inline-duration-width: 240px;
   position: relative;
   top: auto;
   right: auto;
@@ -418,9 +419,14 @@
     min-width: 0;
   }
 
-  .video-filter-row:has(.time-filter) {
-    flex: 0 1 240px;
-    max-width: 240px;
+  .duration-filter-row[data-compact="false"] {
+    flex: 0 1 var(--inline-duration-width);
+
+    > div:first-child { display: contents; }
+    .duration-filter-toggle {
+      position: absolute;
+      visibility: hidden;
+    }
   }
 
   .tag-filter-row {
@@ -434,10 +440,69 @@
 
 }
 
+.duration-filter-toggle,
+.tags-filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.duration-filter-panel,
+.tags-filter-control[data-compact="true"] .tag-filter-fields:not([data-measuring]) {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  width: min(var(--inline-duration-width), calc(100% - 24px));
+  margin: 6px auto 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+.tags-filter-control {
+  flex: none;
+}
+
+.tag-filter-fields {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+}
+
+.tag-filter-fields[data-measuring] {
+  position: absolute;
+}
+
+.tags-filter-control[data-compact="true"] .tag-filter-fields:not([data-measuring]) {
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px;
+
+  &[inert] {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
 @media (max-width: 600px) {
   .video-filter-menu.persistent-filter-menu {
     padding-block: 6px;
-    .tag-filter-row { flex-basis: 100%; }
   }
 }
 
@@ -584,9 +649,17 @@
     height: 36px;
     padding-inline: 6px;
     box-sizing: border-box;
+    border-radius: 6px;
+    background: var(--color-input);
     list-style: none;
     cursor: pointer;
-    color: var(--color-text-muted);
+    color: var(--color-text);
+    transition: transform .15s, box-shadow .15s;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px var(--color-shadow);
+    }
   }
 
   summary::-webkit-details-marker { display: none; }
@@ -609,7 +682,10 @@
 }
 
 .persistent-video-filters[data-paused="true"] {
-  .video-filter-row,
+  .video-filter-row:not(.duration-filter-row),
+  .duration-filter-toggle,
+  .tags-filter-toggle,
+  .duration-filter-row .time-filter,
   .watch-later-filter,
   .release-age-filter,
   .tag-filter-help,

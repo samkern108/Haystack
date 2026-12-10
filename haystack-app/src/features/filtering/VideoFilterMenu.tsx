@@ -1,5 +1,5 @@
 import { describeTagFilters } from "../../utils/tagfilterlogic";
-import { useId, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import "./VideoFilterMenu.scss";
 import { WatchLaterFilter } from "./WatchLaterFilter";
@@ -7,6 +7,8 @@ import { ReleaseAgeFilter } from "./ReleaseAgeFilter";
 import { FollowIcon } from "../labels/icons";
 import { TooltipTrigger } from "../ui/Tooltip";
 import { TimeFilterSelector } from "./TimeFilterSelector";
+import { MAX_VIDEO_FILTER_TIME } from "./constants";
+import { formatDuration } from "./formatDuration";
 import { matchesFilterPreset, type Action, type FilterPreset, type CreatorState, type VideoFilterState, type VideoTagState } from "../../state/state";
 import { TagFilterSelector } from "./TagFilterSelector";
 import { getContrastTextColor } from "../../utils/taghelpers";
@@ -17,6 +19,7 @@ export type CreatorFilter = "followed" | "unfollowed" | "all";
 export type WatchedFilter = "yes" | "partial" | "no" | "all";
 
 const infinityIconPath = "M12 12c-2-2.5-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.5 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.5-5.5-4Z";
+const stopwatchIconPath = "M9 2h6m-3 0v3m5.5 2.5L19 6M12 9v4l2 2m6-2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
 
 const creatorFilterOptions = [
   { value: "all", label: "All Creators" },
@@ -27,7 +30,7 @@ const creatorFilterOptions = [
 const watchFilterOptions = [
   { value: "all", label: "All Videos", iconPath: infinityIconPath },
   { value: "yes", label: "Watched", iconPath: "m5 12 4 4L19 6" },
-  { value: "partial", label: "Partially Watched", iconPath: "M9 2h6m-3 0v3m5.5 2.5L19 6M12 9v4l2 2m6-2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" },
+  { value: "partial", label: "Partially Watched", iconPath: stopwatchIconPath },
   { value: "no", label: "Unwatched", iconPath: "m6 6 12 12M18 6 6 18" },
 ] as const;
 
@@ -46,6 +49,71 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [presetColor, setPresetColor] = useState("#8bbde0");
+  const [compactDuration, setCompactDuration] = useState(false);
+  const [compactTags, setCompactTags] = useState(false);
+  const [openMenu, setOpenMenu] = useState<"duration" | "tags" | null>(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+  const durationRef = useRef<HTMLDivElement>(null);
+  const durationButtonRef = useRef<HTMLButtonElement>(null);
+  const tagsRef = useRef<HTMLDivElement>(null);
+  const tagFieldsRef = useRef<HTMLDivElement>(null);
+  const durationMenuId = useId();
+  const tagsMenuId = useId();
+  const durationOpen = openMenu === "duration";
+  const tagsOpen = openMenu === "tags";
+
+  useLayoutEffect(() => {
+    const bar = filterBarRef.current;
+    const duration = durationRef.current;
+    const durationButton = durationButtonRef.current;
+    const tags = tagsRef.current;
+    const fields = tagFieldsRef.current;
+    if (!bar || !duration || !durationButton || !tags || !fields) return;
+
+    const controls = Array.from(bar.children).filter((control) => control !== duration && control !== tags);
+    const updateLayout = () => {
+      const style = getComputedStyle(bar);
+      const availableWidth = bar.getBoundingClientRect().width
+        - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const fixedWidth = controls.reduce((width, control) => width + control.getBoundingClientRect().width,
+        (controls.length + 1) * parseFloat(style.columnGap));
+      const inlineDurationWidth = parseFloat(style.getPropertyValue("--inline-duration-width"));
+      fields.setAttribute("data-measuring", "");
+      const inlineTagsWidth = fields.getBoundingClientRect().width;
+      fields.removeAttribute("data-measuring");
+
+      const needsCompactDuration = fixedWidth + inlineDurationWidth + inlineTagsWidth > availableWidth;
+      const needsCompactTags = fixedWidth + durationButton.getBoundingClientRect().width + inlineTagsWidth > availableWidth
+        && needsCompactDuration;
+      setCompactDuration(needsCompactDuration);
+      setCompactTags(needsCompactTags);
+      const editingTags = fields.contains(document.activeElement);
+      setOpenMenu((menu) => {
+        if (editingTags && needsCompactTags) return "tags";
+        if (menu === "duration" && !needsCompactDuration) return null;
+        if (menu === "tags" && !needsCompactTags) return null;
+        return menu;
+      });
+    };
+
+    updateLayout();
+    const observer = new ResizeObserver(updateLayout);
+    observer.observe(bar);
+    for (const element of [...controls, durationButton, fields, ...fields.children]) observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!openMenu) return;
+
+    function closeOnOutsidePress(event: PointerEvent) {
+      const wrapper = openMenu === "duration" ? durationRef.current : tagsRef.current;
+      if (event.target instanceof Node && !wrapper?.contains(event.target)) setOpenMenu(null);
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [openMenu]);
 
   const matchesExistingPreset = props.filterPresets.some((preset) => matchesFilterPreset(props.videoFilterState, preset.filters));
   const creatorFilterIndex = creatorFilterOptions.findIndex(({ value }) => value === props.videoFilterState.creator);
@@ -65,9 +133,23 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
     });
   }
 
+  const { minTime, maxTime } = props.videoFilterState;
+  const tagCount = props.videoFilterState.includeTags.length + props.videoFilterState.excludeTags.length;
+  const durationSummary = maxTime === MAX_VIDEO_FILTER_TIME
+    ? (minTime === 0 ? "Any" : `${formatDuration(minTime)} +`)
+    : `${formatDuration(minTime)} – ${formatDuration(maxTime)}`;
+  const durationSelector = (
+    <TimeFilterSelector
+      minTime={minTime}
+      maxTime={maxTime}
+      onMinTimeChange={(minTime) => updateFilters({ minTime })}
+      onMaxTimeChange={(maxTime) => updateFilters({ maxTime })}
+    />
+  );
+
   return (
     <section className="persistent-video-filters" aria-label="Video filters" data-paused={props.videoFiltersPaused}>
-        <div className="video-filter-menu persistent-filter-menu">
+        <div className="video-filter-menu persistent-filter-menu" ref={filterBarRef}>
           <button
             type="button"
             className="video-filters-eye"
@@ -138,48 +220,102 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
           />
           <WatchLaterFilter videoFilterState={props.videoFilterState} dispatch={props.dispatch} />
 
-          <div className="video-filter-row" role="group" aria-label="Video duration">
-            <TimeFilterSelector
-              minTime={props.videoFilterState.minTime}
-              maxTime={props.videoFilterState.maxTime}
-              onMinTimeChange={(minTime) => updateFilters({ minTime })}
-              onMaxTimeChange={(maxTime) => updateFilters({ maxTime })}
-            />
+          <div
+            className="video-filter-row duration-filter-row"
+            data-compact={compactDuration}
+            ref={durationRef}
+            role="group"
+            aria-label="Video duration"
+            onBlur={(event) => {
+              if (durationOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !durationOpen) return;
+              setOpenMenu(null);
+              durationButtonRef.current?.focus();
+            }}
+          >
+            <div>
+              <button
+                ref={durationButtonRef}
+                type="button"
+                className="duration-filter-toggle"
+                inert={!compactDuration}
+                aria-label={`Duration: ${durationSummary}`}
+                aria-expanded={durationOpen}
+                aria-controls={durationOpen ? durationMenuId : undefined}
+                onClick={() => setOpenMenu(durationOpen ? null : "duration")}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={stopwatchIconPath} />
+                </svg>
+                {durationSummary}
+              </button>
+              {durationOpen && <div className="duration-filter-panel" id={durationMenuId}>{durationSelector}</div>}
+            </div>
+            {!compactDuration && durationSelector}
           </div>
 
-          <div className="video-filter-row tag-filter-row">
-            <span className="video-filter-label tag-filter-icon" role="img" aria-label="Included Tags" title="Included Tags">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 3h8l10 10-8 8L3 11Z" />
-                <circle cx="7.5" cy="7.5" r="1" />
-              </svg>
-            </span>
-            <TagFilterSelector
-              onTagsChanged={(tags: string[]) =>
-                updateFilters({ includeTags: tags })
-              }
-              operators={props.videoFilterState.includeTagOperators}
-              operatorOrder={props.videoFilterState.includeTagOrder}
-              onOperatorsChanged={(includeTagOperators, includeTagOrder) => updateFilters({ includeTagOperators, includeTagOrder })}
-              selectedTagNames={props.videoFilterState.includeTags}
-              tagsState={props.videoTagState}
-              creatorStates={props.creatorStates}
-            />          
-          </div>
+          <div
+            className="tags-filter-control"
+            ref={tagsRef}
+            data-compact={compactTags}
+            onBlur={(event) => {
+              if (tagsOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.defaultPrevented || event.key !== "Escape" || !tagsOpen) return;
+              setOpenMenu(null);
+              event.currentTarget.querySelector("button")?.focus();
+            }}
+          >
+            {compactTags && (
+              <button
+                className="tags-filter-toggle"
+                type="button"
+                aria-expanded={tagsOpen}
+                aria-controls={tagsMenuId}
+                onClick={() => setOpenMenu(tagsOpen ? null : "tags")}
+              >
+                Tags ({tagCount})
+              </button>
+            )}
+            <div className="tag-filter-fields" id={tagsMenuId} ref={tagFieldsRef} inert={compactTags && !tagsOpen}>
+              <div className="video-filter-row tag-filter-row">
+                <span className="video-filter-label tag-filter-icon" role="img" aria-label="Included Tags" title="Included Tags">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 3h8l10 10-8 8L3 11Z" />
+                    <circle cx="7.5" cy="7.5" r="1" />
+                  </svg>
+                </span>
+                <TagFilterSelector
+                  onTagsChanged={(tags: string[]) =>
+                    updateFilters({ includeTags: tags })
+                  }
+                  operators={props.videoFilterState.includeTagOperators}
+                  operatorOrder={props.videoFilterState.includeTagOrder}
+                  onOperatorsChanged={(includeTagOperators, includeTagOrder) => updateFilters({ includeTagOperators, includeTagOrder })}
+                  selectedTagNames={props.videoFilterState.includeTags}
+                  tagsState={props.videoTagState}
+                  creatorStates={props.creatorStates}
+                />
+              </div>
 
-          <div className="video-filter-row tag-filter-row">
-            <span className="video-filter-label tag-filter-icon" role="img" aria-label="Excluded Tags" title="Excluded Tags">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 3h8l10 10-8 8L3 11Z" />
-                <circle cx="7.5" cy="7.5" r="1" />
-                <path d="m3 21 18-18" strokeWidth="2.5" />
-              </svg>
-            </span>
-            <TagFilterSelector
-              onTagsChanged={(tags: string[]) => updateFilters({ excludeTags: tags })}
-              selectedTagNames={props.videoFilterState.excludeTags} 
-              tagsState={props.videoTagState}
-              creatorStates={props.creatorStates} />
+              <div className="video-filter-row tag-filter-row">
+                <span className="video-filter-label tag-filter-icon" role="img" aria-label="Excluded Tags" title="Excluded Tags">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 3h8l10 10-8 8L3 11Z" />
+                    <circle cx="7.5" cy="7.5" r="1" />
+                    <path d="m3 21 18-18" strokeWidth="2.5" />
+                  </svg>
+                </span>
+                <TagFilterSelector
+                  onTagsChanged={(tags: string[]) => updateFilters({ excludeTags: tags })}
+                  selectedTagNames={props.videoFilterState.excludeTags}
+                  tagsState={props.videoTagState}
+                  creatorStates={props.creatorStates} />
+              </div>
+            </div>
           </div>
         </div>
         {props.showFilterPresets !== false && (
