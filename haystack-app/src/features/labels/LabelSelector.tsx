@@ -101,7 +101,7 @@ export default function LabelSelector(props: LabelSelectorProps) {
         <button
           ref={triggerRef}
           type="button"
-          className="inline-label-button inline-label-trigger"
+          className="label-button inline-label-button inline-label-trigger"
           style={frontLabel ? { "--inline-label-color": frontLabel.color } as CSSProperties : undefined}
           aria-label={frontLabel ? `Video labels, current label: ${frontLabel.label}` : "Video labels"}
           aria-expanded={open}
@@ -123,7 +123,7 @@ export default function LabelSelector(props: LabelSelectorProps) {
               <button
                 key={label.id}
                 type="button"
-                className="inline-label-button inline-label-option"
+                className="label-button inline-label-button inline-label-option"
                 style={{ "--inline-label-color": label.color } as CSSProperties}
                 aria-label={label.label}
                 aria-pressed={props.videoLabels.some(({ id }) => id === label.id)}

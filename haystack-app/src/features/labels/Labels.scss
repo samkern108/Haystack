@@ -238,23 +238,10 @@
 }
 
 .inline-label-button {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
+  flex: none;
   border: 0;
-  border-radius: 50%;
   background: var(--inline-label-color, var(--color-surface));
   color: var(--color-text);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
-  cursor: pointer;
-
-  svg {
-    width: 18px;
-    height: 18px;
-    color: #fff8eb;
-  }
 
   &:focus-visible {
     outline: 2px solid var(--color-text);
@@ -262,8 +249,12 @@
   }
 }
 
-.inline-label-trigger .inline-label-ellipsis {
+.inline-label-button .inline-label-ellipsis {
+  width: 18px;
+  height: 18px;
   color: inherit;
+  opacity: 1;
+  filter: none;
 }
 
 .inline-label-trigger[aria-expanded="true"] {

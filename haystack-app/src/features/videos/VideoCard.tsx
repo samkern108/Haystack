@@ -56,7 +56,7 @@ export function VideoCard( props : VideoCardProps) {
   const watchLaterFilterApplied = props.videoFilterState.inWatchLater && !props.videoFiltersPaused;
   const removed = (removedByLabel === "x" && hasX)
     || (removedByLabel === "watchlater" && watchLaterFilterApplied && !hasWatchLater);
-  const isOpen = !removed && (hover.hovered || commentCardOpen || recommendationOpen || pendingRemoval !== null);
+  const isOpen = !removed && (hover.hovered || commentCardOpen || recommendationOpen);
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -260,6 +260,14 @@ export function VideoCard( props : VideoCardProps) {
     );
   }
 
+  function renderRemovalCountdown() {
+    return pendingRemoval && (
+      <button type="button" className="video-removal-countdown" onClick={() => setPendingRemoval(null)}>
+        Hide in {secondsRemaining}s · Undo
+      </button>
+    );
+  }
+
   function renderVideoCardPopover(props: VideoCardProps, navigate: NavigateFunction) {
     const commentButtonLabel = commentCardOpen ? "Close comment editor" : hasComment ? "Edit comment" : "Leave a comment";
     const releaseDate = props.video.release_date?.trim();
@@ -293,11 +301,7 @@ export function VideoCard( props : VideoCardProps) {
           >
             <TooltipTrigger text={commentButtonLabel}><CommentIcon aria-hidden="true" /></TooltipTrigger>
           </button>
-          {pendingRemoval && (
-            <button type="button" className="video-removal-countdown" onClick={() => setPendingRemoval(null)}>
-              Hide in {secondsRemaining}s · Undo
-            </button>
-          )}
+          {renderRemovalCountdown()}
         </div>
 
         <div className="video-popover-body">
@@ -376,7 +380,10 @@ export function VideoCard( props : VideoCardProps) {
           : cardBackground,
         "--video-card-border-color": borderGradient ? "transparent" : borderColor,
       } as CSSProperties}
-      onPointerEnter={hover.onPointerEnter}
+      onPointerEnter={(event) => {
+        if (event.target instanceof Element && event.target.closest(".video-removal-countdown")) return;
+        hover.onPointerEnter(event);
+      }}
       onPointerLeave={hover.onPointerLeave}
     >
       <div className="video-card-base" inert={isOpen}>
@@ -396,6 +403,7 @@ export function VideoCard( props : VideoCardProps) {
           </>
         )}
         {!props.thumbnailOnly && (props.videoLabels.length > 0 || hasComment) && renderVideoLabels(props.videoLabels, hasComment)}
+        {!isOpen && renderRemovalCountdown()}
       </div>
       {isOpen && renderVideoCardPopover(props, navigate)}
 

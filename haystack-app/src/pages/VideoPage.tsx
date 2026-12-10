@@ -135,7 +135,7 @@ function VideoPlayer({ creatorId, video, videoState, dispatch }: {
     iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?${params}`;
     iframe.title = title;
     iframe.allowFullscreen = true;
-    container.appendChild(iframe);
+    container.replaceChildren(iframe);
 
     let cancelled = false;
     let player: YT.Player | undefined;
@@ -214,9 +214,15 @@ function VideoPlayer({ creatorId, video, videoState, dispatch }: {
       cancelled = true;
       window.removeEventListener("keydown", handlePlaybackKey);
       stopWatchTracking();
-      recordWatchProgress();
-      player?.destroy();
-      iframe.remove();
+      try {
+        recordWatchProgress();
+      } finally {
+        try {
+          player?.destroy();
+        } finally {
+          container.replaceChildren();
+        }
+      }
     };
   }, [creatorId, videoId, title, dispatch, startSeconds]);
 

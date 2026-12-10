@@ -153,7 +153,7 @@ const creators = [
   ["Sideways", "@Sideways440"],
   ["Reject Convenience", "@RejectConvenience"],
   ["Owl Criticism", "@owlcriticism"],
-  ["Ember Green", "@EmberGreen"],
+  ["Ember Green", "@Ember_Green"],
   ["Pure Kino", "@PureKino"],
   ["Nobbel87", "@Nobbel87"],
   ["Quality Culture", "@QualityCulture"],

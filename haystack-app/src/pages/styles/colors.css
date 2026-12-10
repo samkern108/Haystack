@@ -29,7 +29,7 @@
   --color-border: #2d2d2d;
 
   /* Video cards */
-  --color-video-card-background: #ede7d9;
+  --color-video-card-background: #efe8df;
 
   /* Video duration badges */
   --color-video-duration: white;
@@ -37,7 +37,7 @@
   /* Colors consistent across themes */
   --color-love: #c46180;
   --color-x: #ef4444;
-  --color-star: #facc15;
+  --color-star: #f3c617;
   --color-watchlater: #4290e9;
   --color-comment: #4290e9;
 }
