@@ -12,6 +12,7 @@
   }
 
   #video-player {
+    padding-top: 4px;
     grid-column: 1 / -1;
 
     > iframe {
@@ -53,7 +54,7 @@
 
 .video-page-comment-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
 }
 
@@ -61,26 +62,8 @@
   flex: none;
 }
 
-.video-page-comment-row .comment-card {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  gap: 6px;
-}
-
-.video-page-comment-row .comment-textarea {
-  min-height: 34px;
-  padding: 4px 8px;
-  resize: vertical;
-}
-
-.video-page-comment-row .comment-card-buttons {
-  justify-content: flex-start;
-}
-
 .video-page-comment-row > p {
   margin: 0;
-  align-self: center;
   min-width: 0;
   text-align: start;
   overflow-wrap: anywhere;

@@ -42,6 +42,7 @@ export function VideoStrip( props : VideoStripProps) {
                     videoState={videoState}
                     videoLabels={getVideoLabels(props.state, creatorId, videoId)}
                     videoFilterState={props.state.videoFilterStates}
+                    videoFiltersPaused={props.state.videoFiltersPaused}
                     videoTags={getTagsForVideo(props.state, video.video_id)}
                     allTags={Object.values(props.state.videoTagState.allTags)}
                     creatorTags={getTagsForCreator(props.state, creator.ucid)}

@@ -4,6 +4,21 @@
   z-index: 1000;
 }
 
+.site-header[data-video-page="true"] > .persistent-video-filters {
+  position: absolute;
+  inset: 100% 0 auto;
+  opacity: 1;
+  transition: opacity 180ms ease;
+
+  &[inert] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 .nav-bar {
   position: relative;
   z-index: 30;

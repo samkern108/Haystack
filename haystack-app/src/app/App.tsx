@@ -48,6 +48,7 @@ export default function App({ profileId }: { profileId: string }) {
   }, []);
 
     const location = useLocation();
+    const [videoRecommendations, setVideoRecommendations] = useState<HTMLElement | null>(null);
 
     // scroll to top of page after a page transition.
     useLayoutEffect(() => {
@@ -57,7 +58,7 @@ export default function App({ profileId }: { profileId: string }) {
   return (
     <div>
       <InnertubeContext value={innertube}>
-        <NavBar profileId={profileId} videoFiltersPaused={state.videoFiltersPaused ?? false} filterPresets={state.filterPresets ?? []} activeFilterPresetId={state.activeFilterPresetId} videoFilterState={getVideoFilterState(state)} videoTagState={state.videoTagState} creatorStates={state.creatorStates} dispatch={dispatch} />
+        <NavBar profileId={profileId} videoRecommendations={videoRecommendations} videoFiltersPaused={state.videoFiltersPaused ?? false} filterPresets={state.filterPresets ?? []} activeFilterPresetId={state.activeFilterPresetId} videoFilterState={getVideoFilterState(state)} videoTagState={state.videoTagState} creatorStates={state.creatorStates} dispatch={dispatch} />
         <div className="page-content">
           <Routes>
             <Route path={AppRoutes.COLLECTIONS} element={<CollectionsPage state={state} dispatch={dispatch} />} />
@@ -68,7 +69,7 @@ export default function App({ profileId }: { profileId: string }) {
             <Route path={AppRoutes.HOME} element={<HomePage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.CREATORS} element={<CreatorsPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.CREATOR} element={<CreatorPage state={state} dispatch={dispatch} />} />
-            <Route path={AppRoutes.VIDEO} element={<VideoPage state={state} dispatch={dispatch} />} />
+            <Route path={AppRoutes.VIDEO} element={<VideoPage state={state} dispatch={dispatch} recommendationsRef={setVideoRecommendations} />} />
             <Route path={AppRoutes.ABOUT} element={<AboutUsPage />} />
             <Route path={AppRoutes.SUBMIT_A_CREATOR} element={<SubmitACreatorPage />} />
             <Route path={AppRoutes.SEARCH} element={<SearchPage state={state} dispatch={dispatch} />} />

@@ -18,6 +18,7 @@ const overflowItemCount = navigationLinks.length + 2;
 
 interface NavBarProps {
   profileId: string;
+  videoRecommendations: HTMLElement | null;
   filterPresets: FilterPreset[];
   activeFilterPresetId?: string;
   videoFilterState: VideoFilterState;
@@ -33,6 +34,7 @@ export function NavBar(props: NavBarProps) {
   const videoPage = useMatch(AppRoutes.VIDEO);
   const creatorPage = useMatch(AppRoutes.CREATOR);
   const [query, setQuery] = useState("");
+  const [recommendationsAtBottom, setRecommendationsAtBottom] = useState<HTMLElement | null>(null);
   const [visibleCount, setVisibleCount] = useState(overflowItemCount);
   const [menuOpen, setMenuOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
@@ -88,6 +90,28 @@ export function NavBar(props: NavBarProps) {
     document.addEventListener("pointerdown", closeOnOutsidePress);
     return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
   }, [menuOpen]);
+
+  const recommendations = props.videoRecommendations;
+  useEffect(() => {
+    if (!recommendations) return;
+
+    function updateAtBottom() {
+      const page = document.scrollingElement;
+      const atBottom = page && page.scrollHeight - page.clientHeight - page.scrollTop <= 2;
+      setRecommendationsAtBottom(atBottom ? recommendations : null);
+    }
+
+    updateAtBottom();
+    const observer = new ResizeObserver(updateAtBottom);
+    observer.observe(document.body);
+    window.addEventListener("scroll", updateAtBottom, { passive: true });
+    window.addEventListener("resize", updateAtBottom);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updateAtBottom);
+      window.removeEventListener("resize", updateAtBottom);
+    };
+  }, [recommendations]);
 
   function handleSearch(event: React.FormEvent) {
     event.preventDefault();
@@ -153,7 +177,7 @@ export function NavBar(props: NavBarProps) {
   ].map((item, index) => <div key={item.key} className="nav-item" data-nav-index={index}>{item}</div>);
 
   return (
-    <header className="site-header">
+    <header className="site-header" data-video-page={Boolean(videoPage)}>
       <div
         className="nav-bar"
         ref={navRef}
@@ -204,7 +228,7 @@ export function NavBar(props: NavBarProps) {
           </NavLink>
         </div>
       </div>
-        <VideoFilterMenu showFilterPresets={filterPresetsEnabled && !videoPage && !creatorPage} videoFiltersPaused={props.videoFiltersPaused} filterPresets={props.filterPresets} activeFilterPresetId={props.activeFilterPresetId} videoFilterState={props.videoFilterState} videoTagState={props.videoTagState} creatorStates={props.creatorStates} dispatch={props.dispatch} />
+      <VideoFilterMenu hiddenForVideoPage={Boolean(videoPage && (!recommendations || recommendationsAtBottom !== recommendations))} showFilterPresets={filterPresetsEnabled && !videoPage && !creatorPage} videoFiltersPaused={props.videoFiltersPaused} filterPresets={props.filterPresets} activeFilterPresetId={props.activeFilterPresetId} videoFilterState={props.videoFilterState} videoTagState={props.videoTagState} creatorStates={props.creatorStates} dispatch={props.dispatch} />
     </header>
   );
 }
