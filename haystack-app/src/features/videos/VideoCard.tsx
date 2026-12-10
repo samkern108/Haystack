@@ -1,6 +1,6 @@
 import { tagStyle } from "../../utils/taghelpers";
 import { hasTag, sameTag } from "../../utils/taghelpers";
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, type NavigateFunction } from "react-router-dom";
 import LabelSelector from "../labels/LabelSelector";
 import type { Creator, Video, VideoTag } from "../../state/types";
@@ -28,6 +28,7 @@ interface VideoCardProps {
   videoState: VideoState;
   videoLabels: VideoLabel[];
   videoFilterState: VideoFilterState;
+  videoFiltersPaused?: boolean;
   videoTags: VideoTag[];
   allTags: VideoTag[];
   creatorTags: VideoTag[];
@@ -37,13 +38,64 @@ interface VideoCardProps {
   dispatch: React.ActionDispatch<[action: Action]>;
 }
 
+const removalDelaySeconds = 5;
+
 export function VideoCard( props : VideoCardProps) {
   const hover = useDelayedHover(60, 0);
   const navigate = useNavigate();
   const [commentCardOpen, setCommentCardOpen] = useState(false);
   const [recommendationOpen, setRecommendationOpen] = useState(false);
-  const isOpen = hover.hovered || commentCardOpen || recommendationOpen;
+  const [pendingRemoval, setPendingRemoval] = useState<{ label: VideoLabel; deadline: number } | null>(null);
+  const [secondsRemaining, setSecondsRemaining] = useState(removalDelaySeconds);
+  const [removedByLabel, setRemovedByLabel] = useState<VideoLabel["id"] | null>(null);
+  const { dispatch } = props;
+  const creatorId = props.creator.ucid;
+  const videoId = props.video.video_id;
+  const hasX = props.videoLabels.some(({ id }) => id === "x");
+  const hasWatchLater = props.videoLabels.some(({ id }) => id === "watchlater");
+  const watchLaterFilterApplied = props.videoFilterState.inWatchLater && !props.videoFiltersPaused;
+  const removed = (removedByLabel === "x" && hasX)
+    || (removedByLabel === "watchlater" && watchLaterFilterApplied && !hasWatchLater);
+  const isOpen = !removed && (hover.hovered || commentCardOpen || recommendationOpen || pendingRemoval !== null);
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pendingRemoval) return;
+
+    const timer = window.setInterval(() => {
+      const remaining = Math.ceil((pendingRemoval.deadline - Date.now()) / 1000);
+      if (remaining > 0) {
+        setSecondsRemaining(remaining);
+        return;
+      }
+
+      window.clearInterval(timer);
+      setPendingRemoval(null);
+      const { label } = pendingRemoval;
+      setRemovedByLabel(label.id);
+      if (label.id === "x" ? !hasX : hasWatchLater) {
+        dispatch({ type: "SET_VIDEO_LABEL", creatorId, videoId, videoLabel: label });
+      }
+    }, 100);
+
+    return () => window.clearInterval(timer);
+  }, [pendingRemoval, dispatch, creatorId, videoId, hasX, hasWatchLater]);
+
+  function selectLabel(label: VideoLabel) {
+    if (pendingRemoval?.label.id === label.id) {
+      setPendingRemoval(null);
+      return;
+    }
+
+    if ((label.id === "x" && !hasX) || (label.id === "watchlater" && hasWatchLater && watchLaterFilterApplied)) {
+      setSecondsRemaining(removalDelaySeconds);
+      setPendingRemoval({ label, deadline: Date.now() + removalDelaySeconds * 1000 });
+      return;
+    }
+
+    setPendingRemoval(null);
+    dispatch({ type: "SET_VIDEO_LABEL", creatorId, videoId, videoLabel: label });
+  }
 
   useLayoutEffect(() => {
     const popover = popoverRef.current;
@@ -52,9 +104,8 @@ export function VideoCard( props : VideoCardProps) {
 
     const viewport = window.visualViewport;
     const filterBar = document.querySelector(".persistent-video-filters");
-    const controls = popover.querySelector(".video-popover-controls");
     const body = popover.querySelector(".video-popover-body");
-    if (!controls || !body) return;
+    if (!body) return;
 
     if (props.floatingPopover) popover.showPopover();
 
@@ -64,28 +115,23 @@ export function VideoCard( props : VideoCardProps) {
     const fitPopover = () => {
       const viewportTop = viewport?.offsetTop ?? 0;
       const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
-      const topLimit = Math.max(viewportTop, filterBar?.getBoundingClientRect().bottom ?? viewportTop) + 2;
+      const filterBarBottom = filterBar && !filterBar.hasAttribute("inert")
+        ? filterBar.getBoundingClientRect().bottom
+        : filterBar?.getBoundingClientRect().top;
+      const topLimit = Math.max(viewportTop, filterBarBottom ?? viewportTop) + 2;
       const bottomLimit = viewportBottom - 8;
+      const cardBounds = card.getBoundingClientRect();
       if (props.floatingPopover) {
-        const { top, left } = card.getBoundingClientRect();
-        popover.style.setProperty("--popover-anchor-top", `${top + card.clientTop}px`);
-        popover.style.setProperty("--popover-anchor-left", `${left + card.clientLeft}px`);
+        popover.style.setProperty("--popover-anchor-top", `${cardBounds.top + card.clientTop}px`);
+        popover.style.setProperty("--popover-anchor-left", `${cardBounds.left + card.clientLeft}px`);
         popover.style.setProperty("--popover-anchor-width", `${card.clientWidth}px`);
         popover.style.setProperty("--popover-anchor-height", `${card.clientHeight}px`);
       }
-      const { top } = popover.getBoundingClientRect();
-      const leadingTab = controls.querySelector('[data-front="true"]')
-        ?? controls.querySelector(".label-selector-button:hover")
-        ?? controls.querySelector(".label-selector-button");
-      const leadingTabTop = leadingTab
-        ? leadingTab.getBoundingClientRect().top + parseFloat(getComputedStyle(leadingTab).getPropertyValue("--binder-tab-top"))
-        : top;
-      const tabOverhang = Math.max(0, top - leadingTabTop);
       const style = getComputedStyle(popover);
       const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       const outset = parseFloat(style.getPropertyValue("--popover-outset"));
       const naturalHeight = Math.max(body.scrollHeight + padding, card.clientHeight + 2 * outset);
-      const availableHeight = Math.max(padding, Math.floor(bottomLimit - topLimit - tabOverhang));
+      const availableHeight = Math.max(padding, Math.floor(bottomLimit - topLimit));
       const nextLimit = naturalHeight > availableHeight ? availableHeight : undefined;
 
       if (nextLimit !== heightLimit) {
@@ -95,10 +141,10 @@ export function VideoCard( props : VideoCardProps) {
         popover.toggleAttribute("data-viewport-constrained", heightLimit !== undefined);
       }
 
-      const naturalTop = top + lift;
-      const fittedHeight = nextLimit ?? naturalHeight;
-      const fittedTop = Math.max(topLimit + tabOverhang, Math.min(naturalTop, bottomLimit - fittedHeight));
-      const nextLift = naturalTop - fittedTop;
+      const { top, height } = popover.getBoundingClientRect();
+      const centeredTop = cardBounds.top + (cardBounds.height - height) / 2;
+      const fittedTop = Math.max(topLimit, Math.min(centeredTop, bottomLimit - height));
+      const nextLift = top + lift - fittedTop;
       if (Math.abs(nextLift - lift) >= 0.1) {
         lift = nextLift;
         popover.style.setProperty("--popover-lift", `${lift}px`);
@@ -108,13 +154,11 @@ export function VideoCard( props : VideoCardProps) {
     fitPopover();
     const observer = new ResizeObserver(fitPopover);
     observer.observe(popover);
-    if (props.floatingPopover) observer.observe(card);
+    observer.observe(card);
     if (filterBar) observer.observe(filterBar);
     const contentObserver = new MutationObserver(fitPopover);
-    contentObserver.observe(controls, { subtree: true, attributeFilter: ["aria-pressed", "data-front"] });
     contentObserver.observe(body, { subtree: true, childList: true });
-    controls.addEventListener("pointerover", fitPopover);
-    controls.addEventListener("pointerout", fitPopover);
+    if (filterBar) contentObserver.observe(filterBar, { attributeFilter: ["inert"] });
     window.addEventListener("scroll", fitPopover, { capture: true, passive: true });
     window.addEventListener("resize", fitPopover);
     viewport?.addEventListener("scroll", fitPopover);
@@ -123,8 +167,6 @@ export function VideoCard( props : VideoCardProps) {
       if (popover.matches(":popover-open")) popover.hidePopover();
       observer.disconnect();
       contentObserver.disconnect();
-      controls.removeEventListener("pointerover", fitPopover);
-      controls.removeEventListener("pointerout", fitPopover);
       window.removeEventListener("scroll", fitPopover, true);
       window.removeEventListener("resize", fitPopover);
       viewport?.removeEventListener("scroll", fitPopover);
@@ -148,10 +190,6 @@ export function VideoCard( props : VideoCardProps) {
   const borderGradient = borderColors.length > 1 ? `linear-gradient(135deg, ${borderColors.join(", ")})` : undefined;
   const borderColor = videoLabel ? `color-mix(in srgb, ${videoLabel.color} 40%, transparent)` : "transparent";
   const hasComment = (props.videoState.comment && props.videoState.comment?.length > 0) as boolean;
-
-  function openCommentCard() {
-    setCommentCardOpen(true);
-  }
 
   function closeCommentCard() {
     setCommentCardOpen(false);
@@ -223,6 +261,7 @@ export function VideoCard( props : VideoCardProps) {
   }
 
   function renderVideoCardPopover(props: VideoCardProps, navigate: NavigateFunction) {
+    const commentButtonLabel = commentCardOpen ? "Close comment editor" : hasComment ? "Edit comment" : "Leave a comment";
     const releaseDate = props.video.release_date?.trim();
     return(
       <div
@@ -236,7 +275,29 @@ export function VideoCard( props : VideoCardProps) {
       >
 
         <div className="video-popover-controls">
-          <LabelSelector creator={props.creator} video={props.video} videoState={props.videoState} videoLabels={props.videoLabels} dispatch={props.dispatch} layout="binder" />
+          <LabelSelector
+            creator={props.creator}
+            video={props.video}
+            videoState={props.videoState}
+            videoLabels={pendingRemoval?.label.id === "x" && !hasX ? [...props.videoLabels, pendingRemoval.label] : props.videoLabels}
+            dispatch={props.dispatch}
+            onSelect={selectLabel}
+            layout="inline"
+          />
+          <button
+            type="button"
+            className="comment-button"
+            aria-label={commentButtonLabel}
+            aria-expanded={commentCardOpen}
+            onClick={() => setCommentCardOpen(!commentCardOpen)}
+          >
+            <TooltipTrigger text={commentButtonLabel}><CommentIcon aria-hidden="true" /></TooltipTrigger>
+          </button>
+          {pendingRemoval && (
+            <button type="button" className="video-removal-countdown" onClick={() => setPendingRemoval(null)}>
+              Hide in {secondsRemaining}s · Undo
+            </button>
+          )}
         </div>
 
         <div className="video-popover-body">
@@ -261,9 +322,6 @@ export function VideoCard( props : VideoCardProps) {
             <>
               <div className="video-card-title-row">
                 <p className="video-title clamped">{props.video.title}</p>
-                <button type="button" className="comment-button" aria-label="Leave a comment" onClick={openCommentCard}>
-                  <TooltipTrigger text="Leave a comment"><CommentIcon /></TooltipTrigger>
-                </button>
               </div>
               {props.displayCreator ? renderCreatorRow(props, true) : <></>}
 
@@ -305,6 +363,8 @@ export function VideoCard( props : VideoCardProps) {
       </div>
     );
   }
+
+  if (removed) return null;
 
   return (
     <div

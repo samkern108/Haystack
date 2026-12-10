@@ -32,6 +32,7 @@ const watchFilterOptions = [
 ] as const;
 
 interface VideoFilterMenuProps {
+  hiddenForVideoPage?: boolean;
   showFilterPresets?: boolean;
   videoFilterState: VideoFilterState;
   videoFiltersPaused: boolean;
@@ -66,7 +67,7 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
   }
 
   return (
-    <section className="persistent-video-filters" aria-label="Video filters" data-paused={props.videoFiltersPaused}>
+    <section className="persistent-video-filters" aria-label="Video filters" data-paused={props.videoFiltersPaused} inert={props.hiddenForVideoPage}>
         <div className="video-filter-menu persistent-filter-menu">
           <button
             type="button"

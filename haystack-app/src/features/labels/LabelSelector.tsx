@@ -1,5 +1,5 @@
 import { SYSTEM_VIDEO_LABELS, type VideoLabel } from "./labels";
-import type { CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { Action, VideoState } from "../../state/state";
 import type { Creator, Video } from "../../state/types";
 import { getVideoLabelIcon } from "./icons";
@@ -11,14 +11,45 @@ interface LabelSelectorProps {
   video: Video;
   videoState: VideoState;
   videoLabels: VideoLabel[];
-  layout: "horizontal" | "vertical" | "binder";
+  layout: "horizontal" | "vertical" | "inline";
   dispatch: React.ActionDispatch<[action: Action]>;
+  onSelect?: (label: VideoLabel) => void;
 }
 
 export default function LabelSelector(props: LabelSelectorProps) {
   const frontLabel = props.videoLabels.find((label) => label.id === props.videoState.videoLabelId) ?? props.videoLabels[0];
 
+  const [open, setOpen] = useState(false);
+  const selectorRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionsId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+
+    if (document.activeElement === triggerRef.current) {
+      selectorRef.current?.querySelector<HTMLButtonElement>(".inline-label-option")?.focus({ preventScroll: true });
+    }
+
+    function closeOnOutsidePress(event: PointerEvent) {
+      if (event.target instanceof Node && !selectorRef.current?.contains(event.target)) setOpen(false);
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [open]);
+
+  function closeInlineSelector() {
+    triggerRef.current?.focus({ preventScroll: true });
+    setOpen(false);
+  }
+
   function handleVideoLabelClick(videoLabel: VideoLabel) {
+    if (props.onSelect) {
+      props.onSelect(videoLabel);
+      return;
+    }
+
     props.dispatch({
       type: "SET_VIDEO_LABEL",
       creatorId: props.creator.ucid,
@@ -35,8 +66,6 @@ export default function LabelSelector(props: LabelSelectorProps) {
         className={`label-selector-button ${videoLabel.id} ${
           props.videoLabels.some((label) => label.id === videoLabel.id) ? "active" : ""
         }`}
-        style={props.layout === "binder" ? { "--binder-color": videoLabel.color } as CSSProperties : undefined}
-        data-front={props.layout === "binder" && videoLabel.id === frontLabel?.id ? true : undefined}
         aria-label={videoLabel.label}
         aria-pressed={props.videoLabels.some((label) => label.id === videoLabel.id)}
         onClick={() => handleVideoLabelClick(videoLabel)}
@@ -46,6 +75,68 @@ export default function LabelSelector(props: LabelSelectorProps) {
         </TooltipTrigger>
       </button>
     )
+  }
+
+  if (props.layout === "inline") {
+    return (
+      <div
+        className="inline-label-selector"
+        ref={selectorRef}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") setOpen(true);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") setOpen(false);
+        }}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (open && event.key === "Escape") {
+            event.stopPropagation();
+            closeInlineSelector();
+          }
+        }}
+      >
+        <button
+          ref={triggerRef}
+          type="button"
+          className="inline-label-button inline-label-trigger"
+          style={frontLabel ? { "--inline-label-color": frontLabel.color } as CSSProperties : undefined}
+          aria-label={frontLabel ? `Video labels, current label: ${frontLabel.label}` : "Video labels"}
+          aria-expanded={open}
+          aria-controls={open ? optionsId : undefined}
+          tabIndex={open ? -1 : undefined}
+          onClick={(event) => setOpen(event.detail === 0 ? !open : true)}
+        >
+          {frontLabel ? getVideoLabelIcon(frontLabel.id) : (
+            <svg className="inline-label-ellipsis" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+              <circle cx="4" cy="9" r="1.5" />
+              <circle cx="9" cy="9" r="1.5" />
+              <circle cx="14" cy="9" r="1.5" />
+            </svg>
+          )}
+        </button>
+        {open && (
+          <div className="inline-label-options" id={optionsId} role="group" aria-label="Video labels">
+            {SYSTEM_VIDEO_LABELS.map((label) => (
+              <button
+                key={label.id}
+                type="button"
+                className="inline-label-button inline-label-option"
+                style={{ "--inline-label-color": label.color } as CSSProperties}
+                aria-label={label.label}
+                aria-pressed={props.videoLabels.some(({ id }) => id === label.id)}
+                title={label.description}
+                onClick={() => handleVideoLabelClick(label)}
+              >
+                {getVideoLabelIcon(label.id)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (

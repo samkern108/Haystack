@@ -15,6 +15,7 @@ import { VideoTags } from "../features/videos/VideoTags";
 import './VideoPage.css'
 
 interface VideoPageProps {
+  recommendationsRef: React.Ref<HTMLElement>;
   state: AppState;
   dispatch: React.ActionDispatch<[Action]>;
 }
@@ -44,27 +45,23 @@ function VideoPageComment({ creatorId, video, comment, color, dispatch }: {
           className="comment-button"
           style={{ "--video-comment-color": color } as CSSProperties}
           aria-label={buttonLabel}
-          aria-expanded={comment ? editing : undefined}
-          onClick={(event) => {
-            if (comment) setEditing(!editing);
-            else event.currentTarget.nextElementSibling?.querySelector("textarea")?.focus();
-          }}
+          aria-expanded={editing}
+          onClick={() => setEditing(!editing)}
         >
           <TooltipTrigger text={buttonLabel}><CommentIcon aria-hidden="true" /></TooltipTrigger>
         </button>
-        {editing || !comment ? (
-          <CommentCard
-            creatorId={creatorId}
-            video={video}
-            comment={comment}
-            dispatch={dispatch}
-            onClose={closeEditor}
-            showVideoTitle={false}
-            inline
-            autoFocus={editing}
-          />
-        ) : <p>{comment}</p>}
+        {comment && <p>{comment}</p>}
       </div>
+      {editing && (
+        <CommentCard
+          creatorId={creatorId}
+          video={video}
+          comment={comment}
+          dispatch={dispatch}
+          onClose={closeEditor}
+          showVideoTitle={false}
+        />
+      )}
     </section>
   );
 }
@@ -85,7 +82,7 @@ function renderOtherVideosFromCreator(creator: Creator, activeVideoId: string, p
   if (returnVideos.length === 0) return (<></>);
   
   return (
-    <section className="creator-videos">
+    <section key={activeVideoId} className="creator-videos" ref={props.recommendationsRef}>
       <h3>More from {creator.name}</h3>
       <VideoStrip 
         state={props.state} 
