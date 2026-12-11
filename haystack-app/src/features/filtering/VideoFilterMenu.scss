@@ -319,13 +319,33 @@
 
 
 
+.filter-presets-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.filter-presets-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.filter-presets[hidden] {
+  display: none;
+}
+
 .filter-presets {
   position: relative;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: flex-end;
   gap: 6px;
-  padding: 8px calc(var(--page-gutter) + 4px) 0;
+  padding: 8px var(--page-gutter) 0;
 
   &::after {
     content: "";

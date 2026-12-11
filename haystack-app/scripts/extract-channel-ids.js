@@ -202,7 +202,7 @@ const creators = [
   ["Premodernist", "@premodernist_history"],
   ["Townsends", "@townsends"],
   ["Clint's Reptiles", "@ClintsReptiles"],
-  ["Hank Green", "@hankgreen"],
+  ["Hank Green", "@hankschannel"],
   ["Stefan Milo", "@StefanMilo"],
   ["3blue1brown", "@3blue1brown"],
   ["Steve Mould", "@stevemould"], 

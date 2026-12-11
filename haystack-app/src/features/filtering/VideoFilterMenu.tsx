@@ -46,6 +46,9 @@ interface VideoFilterMenuProps {
 }
 
 export function VideoFilterMenu(props: VideoFilterMenuProps) {
+  const [presetsExpanded, setPresetsExpanded] = useState(true);
+  const presetsId = useId();
+  const showPresets = props.showFilterPresets !== false;
   const [isSaving, setIsSaving] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [presetColor, setPresetColor] = useState("#8bbde0");
@@ -101,7 +104,7 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
     observer.observe(bar);
     for (const element of [...controls, durationButton, fields, ...fields.children]) observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [showPresets]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -316,9 +319,23 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
               </div>
             </div>
           </div>
+          {showPresets && (
+            <button
+              type="button"
+              className="filter-presets-toggle"
+              aria-expanded={presetsExpanded}
+              aria-controls={presetsId}
+              onClick={() => setPresetsExpanded((expanded) => !expanded)}
+            >
+              Presets
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+          )}
         </div>
-        {props.showFilterPresets !== false && (
-          <div className="filter-presets" role="group" aria-label="Saved filters">
+        {showPresets && (
+          <div className="filter-presets" id={presetsId} role="group" aria-label="Saved filters" hidden={!presetsExpanded}>
             {props.filterPresets.map((preset, index) => {
               const fallback = presetFallbackColors[index % presetFallbackColors.length];
               const color = preset.color ?? fallback;
