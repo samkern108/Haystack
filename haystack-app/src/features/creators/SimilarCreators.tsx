@@ -1,10 +1,11 @@
 import { CreatorActionsPopover } from "./CreatorActionsPopover";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCreatorState, getSimilarCreatorIds, type Action, type AppState } from "../../state/state";
+import { getCreatorState, getSimilarCreatorIds, getSimilarCreatorReason, type Action, type AppState } from "../../state/state";
 import { AllCreators } from "../../state/types";
 import { AppRoutes } from "../nav/routes";
 import { CreatorAvatar } from "./CreatorAvatar";
+import { similarityReasons } from "./similarityReasons";
 import "../videos/VideoTags.css";
 
 interface SimilarCreatorsProps {
@@ -59,23 +60,44 @@ export function SimilarCreators({ creatorId, state, dispatch }: SimilarCreatorsP
       <h2 id="similar-creators-heading">Similar Creators</h2>
 
       <ul className="similar-creators-list">
-        {linkedCreators.map(({ ucid, name, avatar }) => (
-          <li key={ucid}>
-            <CreatorActionsPopover creatorId={ucid} creatorName={name} creatorState={getCreatorState(state, ucid)} dispatch={dispatch}>
-              <Link to={AppRoutes.creator(ucid)}>
-                <CreatorAvatar url={avatar.url} name="" creatorState={getCreatorState(state, ucid)} />
-                {name}
-              </Link>
-            </CreatorActionsPopover>
-            <button
-              type="button"
-              className="similar-creator-remove"
-              aria-label={`Unlink ${name} as a similar creator`}
-              title="Unlink similar creator"
-              onClick={() => dispatch({ type: "SET_SIMILAR_CREATOR", creatorId, similarCreatorId: ucid, included: false })}
-            >×</button>
-          </li>
-        ))}
+        {linkedCreators.map(({ ucid, name, avatar }) => {
+          const creatorState = getCreatorState(state, ucid);
+          const reasonId = getSimilarCreatorReason(state, creatorId, ucid);
+          const reason = similarityReasons.find(({ id }) => id === reasonId);
+          return (
+            <li key={ucid}>
+              <CreatorActionsPopover creatorId={ucid} creatorName={name} creatorState={creatorState} dispatch={dispatch}>
+                <Link to={AppRoutes.creator(ucid)}>
+                  <CreatorAvatar url={avatar.url} name="" creatorState={creatorState} />
+                  {name}
+                </Link>
+              </CreatorActionsPopover>
+              <div className="similar-creator-link-controls">
+                <span className="similar-creator-reason" title={reason?.label ?? "Set similarity reason"}>
+                  <span aria-hidden="true">{reason?.emoji ?? "⌄"}</span>
+                  <select
+                    aria-label={`Why is ${name} similar?`}
+                    value={reason?.id ?? ""}
+                    onChange={(event) => {
+                      const selected = similarityReasons.find(({ id }) => id === event.target.value);
+                      dispatch({ type: "SET_SIMILAR_CREATOR_REASON", creatorId, similarCreatorId: ucid, reason: selected?.id });
+                    }}
+                  >
+                    <option value="">&lt;nothing&gt;</option>
+                    {similarityReasons.map(({ id, label, emoji }) => <option key={id} value={id}>{emoji} {label}</option>)}
+                  </select>
+                </span>
+                <button
+                  type="button"
+                  className="similar-creator-remove"
+                  aria-label={`Unlink ${name} as a similar creator`}
+                  title="Unlink similar creator"
+                  onClick={() => dispatch({ type: "SET_SIMILAR_CREATOR", creatorId, similarCreatorId: ucid, included: false })}
+                >×</button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
 
       <div className="similar-creator-form">

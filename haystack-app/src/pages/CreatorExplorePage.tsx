@@ -2,9 +2,10 @@ import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CreatorActionsPopover } from "../features/creators/CreatorActionsPopover";
 import { CreatorAvatar } from "../features/creators/CreatorAvatar";
+import { similarityReasons } from "../features/creators/similarityReasons";
 import { AppRoutes } from "../features/nav/routes";
 import { VideoGrid } from "../features/videos/VideoGrid";
-import { getAppliedVideoFilters, getCreatorState, getSimilarCreatorIds, type Action, type AppState } from "../state/state";
+import { getAppliedVideoFilters, getCreatorState, getSimilarCreatorIds, getSimilarCreatorReason, type Action, type AppState } from "../state/state";
 import { AllCreators } from "../state/types";
 import { filterVideosFromPlaylist, getCreatorExploreMatches } from "../utils/videohelpers";
 import "./CreatorPage.css";
@@ -62,12 +63,15 @@ export function CreatorExplorePage({ state, dispatch }: CreatorExplorePageProps)
           <ul className="similar-creators-list">
             {relatedCreators.map((related) => {
               const creatorState = getCreatorState(state, related.ucid);
+              const reasonId = getSimilarCreatorReason(state, creator.ucid, related.ucid);
+              const reason = similarityReasons.find(({ id }) => id === reasonId);
               return (
                 <li key={related.ucid}>
                   <CreatorActionsPopover creatorId={related.ucid} creatorName={related.name} creatorState={creatorState} dispatch={dispatch}>
                     <Link to={AppRoutes.creator(related.ucid)}>
                       <CreatorAvatar url={related.avatar.url} name="" creatorState={creatorState} />
                       {related.name}
+                      {reason && <span role="img" aria-label={reason.label} title={reason.label}>{reason.emoji}</span>}
                     </Link>
                   </CreatorActionsPopover>
                 </li>

@@ -5,6 +5,7 @@ import type { CreatorFilter, WatchedFilter } from "../features/filtering/VideoFi
 import { sameVideo } from "../utils/videohelpers";
 import { AllCreators, type VideoTag } from "./types";
 import { MAX_VIDEO_FILTER_TIME } from "../features/filtering/constants";
+import type { SimilarityReason } from "../features/creators/similarityReasons";
 
 /* -----------------------------
    STATE
@@ -115,9 +116,10 @@ export interface Community {
 }
 
 export type TagKind = "neither" | "collection" | "community";
+type SimilarCreatorPair = [first: string, second: string, reason?: SimilarityReason];
 
 export interface AppState {
-  similarCreatorPairs?: [string, string][];
+  similarCreatorPairs?: SimilarCreatorPair[];
   communities?: Community[];
   filterPresets?: FilterPreset[];
   activeFilterPresetId?: string;
@@ -137,6 +139,7 @@ export interface AppState {
 
 export type Action =
   | { type: "SET_SIMILAR_CREATOR"; creatorId: string; similarCreatorId: string; included: boolean }
+  | { type: "SET_SIMILAR_CREATOR_REASON"; creatorId: string; similarCreatorId: string; reason?: SimilarityReason }
   | { type: "CREATE_COMMUNITY"; id: string; name: string }
   | { type: "SET_COMMUNITY_CREATOR"; communityId: string; creatorId: string; included: boolean }
   | { type: "SET_COMMUNITY_TAG"; communityId: string; tagName: string; included: boolean }
@@ -301,6 +304,12 @@ export function getSimilarCreatorIds(state: AppState, creatorId: string): string
   );
 }
 
+export function getSimilarCreatorReason(state: AppState, creatorId: string, similarCreatorId: string) {
+  return state.similarCreatorPairs?.find(([first, second]) =>
+    first === creatorId && second === similarCreatorId || first === similarCreatorId && second === creatorId
+  )?.[2];
+}
+
 export function getVideoState(state: AppState, creatorId: string, videoId: string): VideoState | undefined {
   return state.creatorStates?.[creatorId]?.videoStates?.[videoId] ?? undefined;
 }
@@ -440,15 +449,25 @@ export function getCommunityCreatorIds(state: AppState, community: Community): s
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
-    case "SET_SIMILAR_CREATOR": {
-      const { creatorId, similarCreatorId, included } = action;
+    case "SET_SIMILAR_CREATOR":
+    case "SET_SIMILAR_CREATOR_REASON": {
+      const { creatorId, similarCreatorId } = action;
       if (creatorId === similarCreatorId) return state;
-      if (included && !(Object.hasOwn(AllCreators, creatorId) && Object.hasOwn(AllCreators, similarCreatorId))) return state;
 
-      const pair: [string, string] = creatorId < similarCreatorId
+      const pair: SimilarCreatorPair = creatorId < similarCreatorId
         ? [creatorId, similarCreatorId] : [similarCreatorId, creatorId];
       const links = state.similarCreatorPairs ?? [];
-      const matches = ([first, second]: [string, string]) => first === pair[0] && second === pair[1];
+      const matches = ([first, second]: SimilarCreatorPair) => first === pair[0] && second === pair[1];
+
+      if (action.type === "SET_SIMILAR_CREATOR_REASON") {
+        const link = links.find(matches);
+        if (!link || link[2] === action.reason) return state;
+        const updated: SimilarCreatorPair = action.reason ? [pair[0], pair[1], action.reason] : pair;
+        return { ...state, similarCreatorPairs: links.map((entry) => matches(entry) ? updated : entry) };
+      }
+
+      const { included } = action;
+      if (included && !(Object.hasOwn(AllCreators, creatorId) && Object.hasOwn(AllCreators, similarCreatorId))) return state;
       if (links.some(matches) === included) return state;
       return { ...state, similarCreatorPairs: included ? [...links, pair] : links.filter((link) => !matches(link)) };
     }
