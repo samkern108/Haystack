@@ -71,7 +71,7 @@ export default function App({ profileId }: { profileId: string }) {
             <Route path={AppRoutes.CREATOR} element={<CreatorPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.VIDEO} element={<VideoPage state={state} dispatch={dispatch} recommendationsRef={setVideoRecommendations} />} />
             <Route path={AppRoutes.ABOUT} element={<AboutUsPage />} />
-            <Route path={AppRoutes.SUBMIT_A_CREATOR} element={<SubmitACreatorPage />} />
+            <Route path={AppRoutes.SUBMIT_A_CREATOR} element={<SubmitACreatorPage allTags={Object.values(state.videoTagState.allTags)} />} />
             <Route path={AppRoutes.SEARCH} element={<SearchPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.PROFILE} element={<Navigate to={AppRoutes.profile(profileId)} replace />} />
             <Route path={AppRoutes.USER_PROFILE} element={<UserProfilePage localProfileId={profileId} state={state} dispatch={dispatch} />} />

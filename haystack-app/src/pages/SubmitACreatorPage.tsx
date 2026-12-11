@@ -1,60 +1,68 @@
-import "./styles/FormPage.css";
+import "./styles/SubmitACreatorPage.css";
 import "../features/ui/styles/LinedPaper.scss";
 import { useState } from "react";
+import { TagAddControl } from "../features/tags/TagAddControl";
+import type { VideoTag } from "../state/types";
+import { hasTag, sameTag, tagStyle } from "../utils/taghelpers";
 
 
-export function SubmitACreatorPage() {
+export function SubmitACreatorPage({ allTags }: { allTags: VideoTag[] }) {
 
   const [youtubeHandle, setYoutubeHandle] = useState("");
+  const [genreTags, setGenreTags] = useState<string[]>([]);
+  const [tagSearch, setTagSearch] = useState("");
+  const availableTags = allTags
+    .filter((tag) => !tag.isCollection && !hasTag(genreTags, tag.name))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const tagQuery = tagSearch.trim().toLocaleLowerCase();
+  const visibleTags = availableTags.filter((tag) => tag.name.toLocaleLowerCase().includes(tagQuery));
+
+  function applyGenreTag(name: string) {
+    if (allTags.some((tag) => tag.isCollection && sameTag(tag.name, name))) return;
+    setGenreTags((tags) => hasTag(tags, name) ? tags : [...tags, name]);
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    console.log("Submitted creator:", youtubeHandle);
+    console.log("Submitted creator:", youtubeHandle, genreTags);
 
     // TODO: Send this to backend later
     setYoutubeHandle("");
+    setGenreTags([]);
+    setTagSearch("");
   }
 
   return (
-  <div className="form-page">
-
-    <section className="form-section">
-      <h1>Submit a Creator</h1>  
+    <div className="submit-creator-page">
       
-        <p className="lined-paper">
-          <strong>Add your favorite Youtube creators to Haystack!</strong>
-          <br></br>
+      <h1>Submit a Creator</h1>
+      <div className="lined-paper relative">
+        <p><strong>Add your favorite creators to Haystack!</strong></p>
+        <p>
           During <strong>Phase One</strong>, we've given this website to friends and colleagues whose taste
           and judgment we trust. Help us make connections between great creators and passionate viewers!
-          <br></br>
-          <strong>Please only submit creators consistent with our guidelines (below)!</strong>
-        </p>
-    </section>
-
-    <section className="form-section">
-      <h2>Which creators should you add?</h2>  
-  
-      <div className="lined-paper">
-        <p>Since Youtube content is varied and overlapping,
-          we are conflicted on where to draw this line. Here's what we've landed on, as a general rule:
-          <br></br>
-          <strong>Add creators who are contributing new ideas, or packaging ideas in valuable ways.</strong>
-          <br></br>
-        </p>
+          <strong> Please only submit creators consistent with our guidelines (below)!</strong></p>
       </div>
-        
-    </section>
 
-    <section className="form-section lined-paper">
-      <h2>Submission Form</h2>
+      <h1>Which creators should you add?</h1>
 
-      <div>
+      <section className="submit-creator-guidelines">
+        <div className="lined-paper relative">
+          <p>
+            Since YouTube content is varied and overlapping, we are conflicted on where to draw this line.
+            Here's what we've landed on, as a general rule:
+          </p>
+          <p><strong>Add creators who are contributing new ideas, or packaging ideas in valuable ways.</strong></p>
+        </div>
+      </section>
+
+      <section className="submit-creator-panel">
+        <h2>Submission Form</h2>
         <form onSubmit={handleSubmit}>
-
-          <div className="inline">
+          <div className="submit-creator-field">
             <label htmlFor="youtube-handle">
-              YouTube Handle
+              YouTube Channel URL
             </label>
 
             <input
@@ -98,7 +106,7 @@ export function SubmitACreatorPage() {
             <label>
               <input type="radio" name="strengths" value="original-presentation" />
               Audio, visuals, performance, or writing is lacking, but one aspect is of such
-              outstanding quality as to outweighs any deficits.
+              outstanding quality as to outweigh any deficits.
             </label>
           </fieldset>
 
@@ -128,47 +136,97 @@ export function SubmitACreatorPage() {
             </label>
           </fieldset>
 
-          <label htmlFor="why">
-            What do you like about this creator?
-          </label>
+          <div className="submit-creator-field">
+            <label htmlFor="why">
+              What do you like about this creator?
+            </label>
 
-          <textarea
-            id="why"
-            name="why"
-            rows={5}
-            placeholder="Tell us why you enjoy their work and why you think they belong on Haystack."
-          />
+            <textarea
+              id="why"
+              name="why"
+              rows={5}
+              placeholder="Tell us why you enjoy their work and why you think they belong on Haystack."
+            />
+          </div>
 
-          <label htmlFor="genres">
-            What genre(s) would you place this creator in?
-          </label>
+          <div className="submit-creator-field" role="group" aria-labelledby="creator-genre-tags-label">
+            <p className="submit-creator-field-label" id="creator-genre-tags-label">
+              What genre/style tags would you apply to this creator?
+            </p>
 
-          <input
-            id="genres"
-            name="genres"
-            type="text"
-            placeholder="e.g. History, Video Essays, Philosophy, Science"
-          />
+            <h3 className="submit-creator-tag-heading" id="applied-genre-tags-label">Applied tags</h3>
+            <div className="video-tags" role="group" aria-labelledby="applied-genre-tags-label">
+              {genreTags.length === 0 && <p className="submit-creator-tag-empty">No tags applied</p>}
+              {genreTags.map((name) => {
+                const tag = allTags.find((tag) => sameTag(tag.name, name));
+                return (
+                  <span key={name} className="video-tag video-tag-chip" style={tagStyle(tag)}>
+                    {tag?.emoji && `${tag.emoji} `}{tag?.name ?? name}
+                    <button
+                      type="button"
+                      className="video-tag-remove"
+                      aria-label={`Remove genre/style tag ${name}`}
+                      onClick={() => setGenreTags((tags) => tags.filter((tagName) => !sameTag(tagName, name)))}
+                    >×</button>
+                  </span>
+                );
+              })}
+            </div>
 
-          <label htmlFor="keywords">
-            Describe this creator in a few words.
-          </label>
+            <h3 className="submit-creator-tag-heading" id="all-genre-tags-label">All tags</h3>
+            <input
+              type="search"
+              aria-label="Filter all tags"
+              placeholder="Filter tags…"
+              value={tagSearch}
+              onChange={(event) => setTagSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
+            />
+            <div className="video-tags" role="group" aria-labelledby="all-genre-tags-label">
+              {tagQuery && visibleTags.length === 0 && <p className="submit-creator-tag-empty">No matching tags</p>}
+              {visibleTags.map((tag) => (
+                <button
+                  key={tag.name}
+                  type="button"
+                  className="video-tag submit-creator-tag-option"
+                  style={tagStyle(tag)}
+                  onClick={() => applyGenreTag(tag.name)}
+                >
+                  {tag.emoji && `${tag.emoji} `}{tag.name}
+                </button>
+              ))}
+              <TagAddControl
+                assignedTags={genreTags}
+                allTags={availableTags}
+                addLabel="Add a genre/style tag"
+                inputLabel="Genre/style tag name"
+                onAdd={applyGenreTag}
+              />
+            </div>
+          </div>
 
-          <input
-            id="keywords"
-            name="keywords"
-            type="text"
-            placeholder="e.g. thoughtful, funny, deeply researched, cozy, optimistic"
-          />
+          <div className="submit-creator-field">
+            <label htmlFor="keywords">
+              Describe this creator in any other that come to mind!
+            </label>
+            (This will help us refine of our tagging strategy)
+
+            <input
+              id="keywords"
+              name="keywords"
+              type="text"
+              placeholder="e.g. thoughtful, funny, deeply researched, cozy, optimistic"
+            />
+          </div>
 
           <button type="submit">
             Submit Creator
           </button>
 
         </form>
-      </div>
-    </section>
-
-</div>
+      </section>
+    </div>
   );
 };
