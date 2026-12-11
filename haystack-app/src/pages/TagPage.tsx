@@ -36,8 +36,8 @@ export function TagPage({ state, dispatch }: TagPageProps) {
               {tag.emoji} {tag.name}
             </span>
           </h1>
-          <details className="tagged-creators" key={tag.name}>
-            <summary>Creators Tagged {tag.name} ({taggedCreators.length})</summary>
+          <details className="tagged-creators" key={tag.name} open>
+            <summary>Creators</summary>
             {taggedCreators.length > 0 ? (
               <ul className="tagged-creators-list">
                 {taggedCreators.map((creator) => (

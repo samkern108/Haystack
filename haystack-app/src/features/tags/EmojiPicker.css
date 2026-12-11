@@ -1,4 +1,13 @@
 .emoji-picker { position: relative; display: inline-flex; }
+.emoji-picker-placeholder {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  border: 1px dashed currentColor;
+  border-radius: 50%;
+  vertical-align: middle;
+}
 .emoji-picker-search {
   box-sizing: border-box;
   width: 100%;

@@ -14,20 +14,27 @@ export function CreatorAvatar({
     : creatorState.favorite ? "recommend"
     : creatorState.followed ? "follow"
     : undefined;
+  const secondaryAction = action === "donotshow" && creatorState.favorite ? "recommend"
+    : action !== "follow" && creatorState.followed ? "follow"
+    : undefined;
 
   return (
-    <img
-      src={url}
-      alt={name}
+    <span
       className="creator-avatar"
       data-creator-action={action}
-      loading="lazy"
-      onLoad={() => {
-        navigator.serviceWorker?.controller?.postMessage({
-          type: "AVATAR_LOADED",
-          url,
-        });
-      }}
-    />
+      data-creator-secondary-action={secondaryAction}
+    >
+      <img
+        src={url}
+        alt={name}
+        loading="lazy"
+        onLoad={() => {
+          navigator.serviceWorker?.controller?.postMessage({
+            type: "AVATAR_LOADED",
+            url,
+          });
+        }}
+      />
+    </span>
   );
 }

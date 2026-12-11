@@ -115,7 +115,7 @@ export default function LabelSelector(props: LabelSelectorProps) {
           style={frontLabel ? { "--inline-label-color": frontLabel.color } as CSSProperties : undefined}
           aria-label={frontLabel ? `Video labels, current label: ${frontLabel.label}` : "Video labels"}
           aria-expanded={open}
-          aria-controls={open ? optionsId : undefined}
+          aria-controls={optionsId}
           tabIndex={open ? -1 : undefined}
           onClick={() => {
             hoverOrigin.current = null;
@@ -130,29 +130,33 @@ export default function LabelSelector(props: LabelSelectorProps) {
             </svg>
           )}
         </button>
-        {open && (
-          <div className="inline-label-options" id={optionsId} role="group" aria-label="Video labels">
-            {SYSTEM_VIDEO_LABELS.map((label) => (
-              <button
-                key={label.id}
-                type="button"
-                className="label-button inline-label-button inline-label-option"
-                style={{ "--inline-label-color": label.color } as CSSProperties}
-                aria-label={label.label}
-                aria-pressed={props.videoLabels.some(({ id }) => id === label.id)}
-                title={label.description}
-                onClick={(event) => {
-                  // Hover expansion can put Watch Later under the pointer without any movement.
-                  if (label.id === "watchlater" && event.detail > 0 && hoverOrigin.current
-                    && props.videoLabels.some(({ id }) => id === label.id)) return;
-                  handleVideoLabelClick(label);
-                }}
-              >
-                {getVideoLabelIcon(label.id)}
-              </button>
-            ))}
-          </div>
-        )}
+        <div
+          className="inline-label-options"
+          id={optionsId}
+          role="group"
+          aria-label="Video labels"
+          inert={!open}
+        >
+          {SYSTEM_VIDEO_LABELS.map((label) => (
+            <button
+              key={label.id}
+              type="button"
+              className="label-button inline-label-button inline-label-option"
+              style={{ "--inline-label-color": label.color } as CSSProperties}
+              aria-label={label.label}
+              aria-pressed={props.videoLabels.some(({ id }) => id === label.id)}
+              title={label.description}
+              onClick={(event) => {
+                // Hover expansion can put Watch Later under the pointer without any movement.
+                if (label.id === "watchlater" && event.detail > 0 && hoverOrigin.current
+                  && props.videoLabels.some(({ id }) => id === label.id)) return;
+                handleVideoLabelClick(label);
+              }}
+            >
+              {getVideoLabelIcon(label.id)}
+            </button>
+          ))}
+        </div>
       </div>
     );
   }

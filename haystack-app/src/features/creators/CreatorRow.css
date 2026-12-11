@@ -11,10 +11,20 @@ main {
 }
 
 .creator-avatar {
+  position: relative;
+  display: inline-block;
   width: 48px;
   height: 48px;
   border-radius: 50%;
   transition: opacity 150ms ease-in;
+}
+
+.creator-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: inherit;
 }
 
 .creator-row {
@@ -93,6 +103,23 @@ main {
 .creator-avatar[data-creator-action] {
   outline: 0.5px solid var(--creator-action-color);
   outline-offset: 2px;
+}
+
+.creator-avatar[data-creator-secondary-action]::after {
+  content: "";
+  position: absolute;
+  inset: calc(-0.75px - var(--creator-avatar-frame-width, 0px));
+  border-radius: inherit;
+  outline: 0.5px solid var(--creator-secondary-action-color);
+  pointer-events: none;
+}
+
+.creator-avatar[data-creator-secondary-action="follow"] {
+  --creator-secondary-action-color: var(--color-watchlater);
+}
+
+.creator-avatar[data-creator-secondary-action="recommend"] {
+  --creator-secondary-action-color: var(--color-star);
 }
 
 .creator-action-button.follow,

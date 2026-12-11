@@ -15,13 +15,14 @@
 }
 
 .thumbnail-video-card .creator-avatar {
+  --creator-avatar-frame-width: 2px;
   position: absolute;
   top: 5px;
   left: 5px;
   box-sizing: border-box;
   width: 36px;
   height: 36px;
-  border: 2px solid white;
+  border: var(--creator-avatar-frame-width) solid white;
   border-radius: 50%;
   object-fit: cover;
   background: var(--color-surface);

@@ -31,6 +31,7 @@
 
 .video-card-base {
   isolation: isolate;
+  transition: opacity 150ms ease-out;
 }
 
 .video-card:not(.thumbnail-video-card-shell) > .video-card-base::before {
@@ -44,7 +45,7 @@
   pointer-events: none;
 }
 
-.video-card:has(> .video-card-popover) > .video-card-base {
+.video-card:has(> .video-card-popover:not([data-closing])) > .video-card-base {
   opacity: 0.4;
 }
 
@@ -137,7 +138,7 @@
   color: inherit;
 }
 
-.video-creator img {
+.video-creator .creator-avatar {
   width:24px;
   height:24px;
 }
@@ -173,7 +174,12 @@
 	box-shadow: 2px 4px 10px 0 rgba(0 0 0 / 0.5);
 
   opacity: 0;
-  animation: popover-in 150ms forwards;
+  animation: popover-in 150ms ease-out both;
+}
+
+.video-card-popover[data-closing] {
+  pointer-events: none;
+  animation-name: popover-out;
 }
 
 [data-theme="dark"] .video-card-popover {
@@ -335,5 +341,25 @@ button.comment-button .tooltip-trigger {
 @keyframes popover-in {
   to {
     opacity: 1;
+  }
+}
+
+@keyframes popover-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-card-base {
+    transition: none;
+  }
+
+  .video-card-popover {
+    animation-duration: 1ms;
   }
 }

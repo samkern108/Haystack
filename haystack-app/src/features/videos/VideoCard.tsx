@@ -49,6 +49,7 @@ export function VideoCard( props : VideoCardProps) {
   const [pendingRemoval, setPendingRemoval] = useState<{ label: VideoLabel; deadline: number } | null>(null);
   const [secondsRemaining, setSecondsRemaining] = useState(removalDelaySeconds);
   const [removedByLabel, setRemovedByLabel] = useState<VideoLabel["id"] | null>(null);
+  const [keepPopoverMounted, setKeepPopoverMounted] = useState(false);
   const { dispatch } = props;
   const creatorId = props.creator.ucid;
   const videoId = props.video.video_id;
@@ -58,7 +59,11 @@ export function VideoCard( props : VideoCardProps) {
   const removed = (removedByLabel === "x" && hasX)
     || (removedByLabel === "watchlater" && watchLaterFilterApplied && !hasWatchLater);
   const isOpen = !removed && (hover.hovered || commentCardOpen || recommendationOpen);
+  const isPopoverMounted = !removed && (isOpen || keepPopoverMounted);
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  if (isOpen && !keepPopoverMounted) setKeepPopoverMounted(true);
+  if (removed && keepPopoverMounted) setKeepPopoverMounted(false);
 
   useEffect(() => {
     if (!pendingRemoval) return;
@@ -101,7 +106,7 @@ export function VideoCard( props : VideoCardProps) {
   useLayoutEffect(() => {
     const popover = popoverRef.current;
     const card = popover?.parentElement;
-    if (!isOpen || !popover || !card) return;
+    if (!isPopoverMounted || !popover || !card) return;
 
     const viewport = window.visualViewport;
     const filterBar = document.querySelector(".persistent-video-filters");
@@ -176,7 +181,7 @@ export function VideoCard( props : VideoCardProps) {
       popover.style.removeProperty("--popover-height-limit");
       popover.removeAttribute("data-viewport-constrained");
     };
-  }, [isOpen, props.floatingPopover]);
+  }, [isPopoverMounted, props.floatingPopover]);
 
   const videoLabel = props.videoLabels.find((label) => label.id === props.videoState.videoLabelId) ?? props.videoLabels[0];
   const cardBackground = videoLabel
@@ -277,6 +282,13 @@ export function VideoCard( props : VideoCardProps) {
         ref={popoverRef}
         className="video-card-popover"
         popover={props.floatingPopover ? "manual" : undefined}
+        data-closing={!isOpen ? "" : undefined}
+        inert={!isOpen}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget && event.animationName === "popover-out" && !isOpen) {
+            setKeepPopoverMounted(false);
+          }
+        }}
         style={videoLabel ? {
           "--popover-dither-color": videoLabel.color,
           "--popover-label-border": borderGradient ?? `linear-gradient(${borderColors[0]}, ${borderColors[0]})`,
@@ -408,7 +420,7 @@ export function VideoCard( props : VideoCardProps) {
         {!props.thumbnailOnly && (props.videoLabels.length > 0 || hasComment) && renderVideoLabels(props.videoLabels, hasComment)}
         {!isOpen && renderRemovalCountdown()}
       </div>
-      {isOpen && renderVideoCardPopover(props, navigate)}
+      {isPopoverMounted && renderVideoCardPopover(props, navigate)}
 
     </div>
   );

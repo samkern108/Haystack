@@ -57,7 +57,7 @@ export function EmojiPicker({ value, tagName, onChange }: EmojiPickerProps) {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
     }}>
       <button ref={trigger} type="button" aria-label={`Choose emoji for ${tagName}`} aria-expanded={open} onClick={() => { setQuery(""); setOpen(!open); }}>
-        {value || "＋"}
+        {value || <span className="emoji-picker-placeholder" aria-hidden="true" />}
       </button>
       {open && (
         <div className="emoji-picker-popup" role="group" aria-label={`Emoji for ${tagName}`}>

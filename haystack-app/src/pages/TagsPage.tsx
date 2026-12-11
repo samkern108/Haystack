@@ -1,9 +1,10 @@
 import { EmojiPicker } from "../features/tags/EmojiPicker";
 import { Link } from "react-router-dom";
 import { AppRoutes } from "../features/nav/routes";
-import { canSetTagParent, hasQuotationMarks, sameTag, tagStyle } from "../utils/taghelpers";
+import { canSetTagParent, hasQuotationMarks, hasTag, sameTag, tagStyle } from "../utils/taghelpers";
 import { useState, type ReactElement } from "react";
 import { getVideoCountForTag, type Action, type AppState, type TagKind } from "../state/state";
+import { AllCreators } from "../state/types";
 import "./TagsPage.css";
 
 type TagEditMode = "rename" | "merge" | "nest";
@@ -21,12 +22,16 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
   const [target, setTarget] = useState("");
   const [message, setMessage] = useState("");
   const { allTags } = state.videoTagState;
-  const counts = Object.fromEntries(Object.keys(allTags).map((name) =>
-    [name, getVideoCountForTag(name, state.videoTagState, state.creatorStates)]
-  ));
+  const taggedCreators = Object.keys(AllCreators)
+    .map((id) => state.creatorStates[id]?.tags ?? [])
+    .filter((tags) => tags.length > 0);
+  const counts = Object.fromEntries(Object.keys(allTags).map((name) => [name, {
+    videos: getVideoCountForTag(name, state.videoTagState, state.creatorStates),
+    creators: taggedCreators.filter((tags) => hasTag(tags, name)).length,
+  }]));
   const names = Object.keys(allTags).sort((a, b) => {
-    const usage = sort === "most" ? counts[b] - counts[a]
-      : sort === "least" ? counts[a] - counts[b] : 0;
+    const usage = sort === "most" ? counts[b].videos - counts[a].videos
+      : sort === "least" ? counts[a].videos - counts[b].videos : 0;
     return usage || a.localeCompare(b);
   });
   const trimmed = target.trim();
@@ -73,6 +78,7 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
 
   function renderTag(name: string): ReactElement {
     const children = childrenByParent.get(name) ?? [];
+    const { videos, creators } = counts[name];
     const isCommunity = state.communities?.some((community) => community.sourceTag === name);
     return (
       <li key={name}>
@@ -95,7 +101,7 @@ export function TagsPage({ state, dispatch }: TagsPageProps) {
               {allTags[name].emoji && `${allTags[name].emoji} `}{name}
             </Link>
           )}
-          <span>{counts[name]} videos</span>
+          <span>{videos} {videos === 1 ? "video" : "videos"} · {creators} {creators === 1 ? "creator" : "creators"}</span>
           <div className="tag-management-actions">
             <select
               aria-label={`Type for ${name}`}
