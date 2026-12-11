@@ -1,6 +1,6 @@
 // Steps to use:
 // Run extract-channel-ids (which produces creatorData_Raw.json)
-// Run parse-innertube-json (which produces videos_per_creator_ucid.json)
+// Run parse-UC-videos-json (which produces videos_per_creator_ucid.json)
 // Then, run this script
 
 import { readFileSync, writeFileSync } from "node:fs";

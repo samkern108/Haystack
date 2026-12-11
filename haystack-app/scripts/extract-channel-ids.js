@@ -1,5 +1,5 @@
 import { Innertube } from "youtubei.js/web";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const creators = [
   ["Kikikrazed", "@Kikikrazed"],
@@ -206,6 +206,98 @@ const creators = [
   ["Stefan Milo", "@StefanMilo"],
   ["3blue1brown", "@3blue1brown"],
   ["Steve Mould", "@stevemould"], 
+  ["Merphy Napier","@merphynapier42"],
+  ["Jenna Stoeber","@the_jenna"],
+  ["Resistor Vic","@vicmeyers1243"],
+  ["Pop Culture Detective","@PopCultureDetective"],
+  ["Cold Fusion","@ColdFusion"],
+  ["Adam Conover","@TheAdamConover"],
+  ["Meeptop","@meeptop"],
+  ["MrHammers","@MrHammers"],
+  ["BionicPig","@BionicPIGtv"],
+  ["SmallAnt","@Smallant"],
+  ["Climate Town","@ClimateTown"],
+  ["wizawat","@wizawhat"],
+  ["hotcyder","@hotcyder"],
+  ["Lady Emily","@LadyEmilyPresents"],
+  ["TehSnakerer","@Tehsnakerer"],
+  ["PlatinumWoW","@platinumwow"],
+  ["HeavyEyed","@HeavyEyed"],
+  ["Regular eyepatch wolf","@regulareyepatch2olf6128"],
+  ["Mad Season Show","@madseasonshow"],
+  ["Kajetokun","@Kajetokun"],
+  ["Daryl Talks Games","@DarylTalksGames"],
+  ["Writing On Games","@WritingOnGames"],
+  ["Aunty Donna","@TheAuntyDonnaChannel"],
+  ["ProZD","@ProZD"],
+  ["Tom Cardy","@tomcardy1"],
+  ["NonCompete","@NonCompete"],
+  ["Tantacrul","@tantacrul"],
+  ["Vox","@Vox"],
+  ["Vice","@VICE"],
+  ["Michael Burns","@MichaelOBurns"],
+  ["Quality Culture","@qualityculture"],
+  ["Modern Girls","@ModernGurlz"],
+  ["Kiana Docherty","@kianadocherty"],
+  ["Barely Informed","@barelyinfo"],
+  ["Dr Fatima","@dr.fatima"],
+  ["Kurtis Connor","@kurtisconnor"],
+  ["lexi aka newlynova","@newlynova"],
+  ["The Dodo","@TheDodo"],
+  ["Jammidodger","@Jammidodger"],
+  ["Nightmare Masterclass","@NightmareMasterclass"],
+  ["EmpLemon","@emplemon"],
+  ["Phil0bot","@Phil0bot-NotAI"],
+  ["Paul Platt","@paulplattcomedy"],
+  ["Kahmal","@kahmalwastaken"],
+  ["Tiffany Ferg","@TiffanyFerg"],
+  ["BobbyBroccoli","@BobbyBroccoli"],
+  ["Thomas Flight","@ThomasFlight"],
+  ["Ordinary Things","@OrdinaryThings"],
+  ["José","@josebird"],
+  ["Miniminuteman","@miniminuteman773"],
+  ["Solar Sands","@solarsands"],
+  ["Like Stories of Old","@likestoriesofold"],
+  ["Ahoy","@XboxAhoy"],
+  ["Jacksfilms","@jjjacksfilms"],
+  ["j aubrey","@jaubrey"],
+  ["the right opinion","@TheRightOpinion"],
+  ["verilybitchie","@verilybitchie"],
+  ["Anansi’s library","@AnansisLibrary"],
+  ["Lost futures","@LostFutures1"],
+  ["Undecided with Matt Ferrell","@UndecidedTechnology"],
+  ["MertKayKay","@MertKayKay"],
+  ["Philip DeFranco","@PhilipDeFranco"],
+  ["Democracy Now","@DemocracyNow"],
+  ["Jack Ferg","@Jackferg124"],
+  ["Alex O'Connor","@CosmicSkeptic"],
+  ["Reads With Rachel","@ReadsWithRachel"],
+  ["Leadhead","@Leadhead"],
+  ["Professor Dave Explains","@ProfessorDaveExplains"],
+  ["Ben Hoerman","@benhoerman"],
+  ["mothcub","@mothcub"],
+  ["Kat Tenbarge","@kattenbarge"],
+  ["fern","@fern-tv"],
+  ["Cole Hastings","@ColeHastings"],
+  ["Whatssogreataboutthat","@WhatsSoGreatAboutThat"],
+  ["Matt baume","@MattBaume"],
+  ["Stop skeletons from fighting","@StopSkeletonsFromFighting"],
+  ["Milo Edwards","@milo_edwards"],
+  ["Dr Esh","@DrEshTatla"],
+  ["The Book Leo","@TheBookLeo"],
+  ["The Simple Environmentalist","@TheSimpleEnvironmentalist"],
+  ["Takes™ by Jamelle Bouie","@jamelle-bouie"],
+  ["Novara Media","@NovaraMedia"],
+  ["Dean Withers","@deanwithrs"],
+  ["Dasia Sade","@dasiadoesit"],
+  ["Therese","@theresehlee"],
+  ["Avocado Animations","@AvocadoAnimations"],
+  ["J. Draper","@JDraper"],
+  ["Projectionist","@the_projectionist"],
+  ["The Art of Storytelling","@theartofstorytelling1"],
+  ["Cinekizzle","@cinekizzle"],
+  ["80000 Hours","@eightythousandhours"],
+  ["The Stories We Tell w/ Ryan Hodes","@TheStoriesWeTell303"],
 ]
 
 function sleep(ms) {
@@ -216,13 +308,24 @@ function sleep(ms) {
 
 const innertube = await Innertube.create();
 
-let creatorData = []
+const outputPath = "src/storage/creatorData_Raw.json";
+const creatorData = process.argv.includes("--resume")
+  ? JSON.parse(readFileSync(outputPath, "utf8"))
+  : [];
+if (creatorData.some((row, index) => row.handle !== creators[index]?.[1])) {
+  throw new Error("The saved creator list does not match the start of the current roster.");
+}
 
-for(const creator of creators) {
+for(const creator of creators.slice(creatorData.length)) {
   const handle = creator[1];
   const channelUrl = "https://www.youtube.com/" + handle;
-  const channelEndpoint = await innertube.resolveURL(channelUrl);
-  const channelId = channelEndpoint.payload.browseId;
+  let channelId;
+  try {
+    const channelEndpoint = await innertube.resolveURL(channelUrl);
+    channelId = channelEndpoint.payload.browseId;
+  } catch (error) {
+    if (!(error instanceof Error) || !/status code 404\b/.test(error.message)) throw error;
+  }
 
   const creatorInfo = {
     name: creator[0],
@@ -256,4 +359,4 @@ for(const creator of creators) {
   await sleep(200 + (Math.random() * 1000));
 }
 
-writeFileSync("src/storage/creatorData.json", JSON.stringify(creatorData));
+writeFileSync(outputPath, JSON.stringify(creatorData));

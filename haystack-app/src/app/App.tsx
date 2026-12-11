@@ -21,6 +21,7 @@ import { getInnertube, getDummyInnertube } from "../services/innertube.js";
 import { CreatorsPage } from "../pages/CreatorsPage.js";
 import { UserProfilePage } from "../pages/UserProfilePage";
 import { CreatorPage } from "../pages/CreatorPage";
+import { CreatorExplorePage } from "../pages/CreatorExplorePage";
 import { InnertubeContext } from "../contexts/InnertubeContext.js";
 
 export default function App({ profileId }: { profileId: string }) {
@@ -69,6 +70,7 @@ export default function App({ profileId }: { profileId: string }) {
             <Route path={AppRoutes.HOME} element={<HomePage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.CREATORS} element={<CreatorsPage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.CREATOR} element={<CreatorPage state={state} dispatch={dispatch} />} />
+            <Route path={AppRoutes.CREATOR_EXPLORE} element={<CreatorExplorePage state={state} dispatch={dispatch} />} />
             <Route path={AppRoutes.VIDEO} element={<VideoPage state={state} dispatch={dispatch} recommendationsRef={setVideoRecommendations} />} />
             <Route path={AppRoutes.ABOUT} element={<AboutUsPage />} />
             <Route path={AppRoutes.SUBMIT_A_CREATOR} element={<SubmitACreatorPage allTags={Object.values(state.videoTagState.allTags)} />} />

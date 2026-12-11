@@ -66,7 +66,7 @@ export function CreatorActions({ creatorId, creatorName, creatorState, dispatch,
         className="creator-action-button explore"
         aria-label="Explore"
         title="Explore this creator"
-        onClick={() => navigate(AppRoutes.creator(creatorId))}
+        onClick={() => navigate(AppRoutes.creatorExplore(creatorId))}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="10.5" cy="10.5" r="5.75" />

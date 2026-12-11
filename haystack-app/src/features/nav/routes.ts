@@ -7,6 +7,7 @@ export const AppRoutes = {
   HOME: "/",
   CREATORS: "/creators",
   CREATOR: "/creators/:creatorId",
+  CREATOR_EXPLORE: "/creators/:creatorId/explore",
   ABOUT: "/about",
   VIDEO: "/v/:videoId/c/:creatorId",
   SUBMIT_A_CREATOR: "/submitacreator",
@@ -19,6 +20,7 @@ export const AppRoutes = {
   video: (videoId: string, creatorId: string) => `/v/${videoId}/c/${creatorId}`,
   profile: (userId: string) => `/profile/${encodeURIComponent(userId)}`,
   creator: (creatorId: string) => `/creators/${encodeURIComponent(creatorId)}`,
+  creatorExplore: (creatorId: string) => `/creators/${encodeURIComponent(creatorId)}/explore`,
 } as const;
 
 export function getProfilePathFromSearch(text: string, origin: string): string | undefined {

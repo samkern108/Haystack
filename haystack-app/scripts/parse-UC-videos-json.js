@@ -18,8 +18,11 @@ for (const file of files) {
     readFileSync(filePath, "utf8")
   );
 
-  if (!Array.isArray(data)) {
-    console.log("🚨 NOT AN ARRAY:", file);
+  const items = Array.isArray(data)
+    ? data
+    : data?.current_tab?.content?.contents?.map((entry) => entry?.content);
+  if (!Array.isArray(items)) {
+    console.log("Unrecognized video list:", file);
     continue;
   }
 
@@ -31,8 +34,8 @@ for (const file of files) {
   // Creator object
   output[filename] = {};
 
-  for (const item of data) {
-    if (!item) continue;
+  for (const item of items) {
+    if (!item?.content_id || (item.content_type && item.content_type !== "VIDEO")) continue;
 
     const thumbnailFromMetadata = item.content_image?.image?.[0]?.url + ``;
     const thumbnailUrl = `https://i.ytimg.com/vi/${item.content_id}`.concat(thumbnailFromMetadata.includes("hq720") ? `/hq720.jpg` : `/mqdefault.jpg`);

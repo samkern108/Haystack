@@ -1,7 +1,7 @@
 import { matchesIncludedTags, matchesTagFilter, type TagOperator } from "./tagfilterlogic";
 import { hasTag } from "./taghelpers";
-import type { CreatorState, VideoFilterState, VideoState, VideoTagState } from "../state/state";
-import { AllCreators, type Video } from "../state/types";
+import type { AppState, CreatorState, VideoFilterState, VideoState, VideoTagState } from "../state/state";
+import { AllCreators, type Creator, type Video } from "../state/types";
 import { MAX_VIDEO_FILTER_TIME } from "../features/filtering/constants";
 
 export function getVideoById(creatorId: string, videoId: string): Video {
@@ -76,6 +76,53 @@ function getEffectiveVideoTagNames(
     (tag) => !hasTag(exceptions, tag)
   );
   return [...(tagState.allVideoTags[videoId] ?? []), ...creatorTags];
+}
+
+export function getCreatorExploreMatches(creator: Creator, state: AppState): [creatorId: string, videoId: string][] {
+  const { creatorStates, videoTagState } = state;
+  const topicNames = new Set(Object.values(videoTagState.allTags)
+    .filter((tag) => !tag.isCollection)
+    .map(({ name }) => name.trim().toLowerCase()));
+  const hiddenVideos = new Set((state.playlistStates.x?.videoIds ?? []).map(([creatorId, videoId]) => `${creatorId}/${videoId}`));
+
+  function topicTags(creatorId: string, videoId: string) {
+    return new Set(getEffectiveVideoTagNames(videoId, videoTagState, creatorStates[creatorId])
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => topicNames.has(name)));
+  }
+
+  const referenceTags = Object.keys(creator.videos)
+    .map((videoId) => topicTags(creator.ucid, videoId))
+    .filter((tags) => tags.size >= 2);
+  if (!referenceTags.length) return [];
+
+  const relevantTags = new Set(referenceTags.flatMap((tags) => [...tags]));
+  const matches: { id: [string, string]; similarity: number; shared: number }[] = [];
+  for (const candidate of Object.values(AllCreators)) {
+    if (candidate.ucid === creator.ucid || creatorStates[candidate.ucid]?.doNotShow) continue;
+    for (const videoId of Object.keys(candidate.videos)) {
+      if (hiddenVideos.has(`${candidate.ucid}/${videoId}`)) continue;
+      const tags = topicTags(candidate.ucid, videoId);
+      const comparable = [...tags].filter((tag) => relevantTags.has(tag));
+      if (comparable.length < 2) continue;
+
+      let bestSimilarity = 0;
+      let bestShared = 0;
+      for (const reference of referenceTags) {
+        const shared = comparable.filter((tag) => reference.has(tag)).length;
+        if (shared < 2) continue;
+        const similarity = shared / (reference.size + tags.size - shared);
+        if (similarity > bestSimilarity || (similarity === bestSimilarity && shared > bestShared)) {
+          bestSimilarity = similarity;
+          bestShared = shared;
+        }
+      }
+      if (bestSimilarity >= 0.5) {
+        matches.push({ id: [candidate.ucid, videoId], similarity: bestSimilarity, shared: bestShared });
+      }
+    }
+  }
+  return matches.sort((a, b) => b.similarity - a.similarity || b.shared - a.shared).map(({ id }) => id);
 }
 
 export function filterVideoIdsByIncludedTags(
