@@ -1,9 +1,10 @@
 import type { SVGProps } from "react";
 
-export function FollowIcon(props: SVGProps<SVGSVGElement>) {
+export function FollowIcon({ slashed, ...props }: SVGProps<SVGSVGElement> & { slashed?: boolean }) {
   return (
     <svg {...props} viewBox="0 0 24 24">
       <path d="M12 5v14M5 12h14" />
+      {slashed && <path d="m5 5 14 14" />}
     </svg>
   );
 }

@@ -24,7 +24,7 @@
 
   line-height: 1.2rem;
 
-  filter: drop-shadow(1px 1px 1px rgba(100, 100, 0, .4));
+  filter: drop-shadow(1px 1px 1px var(--color-video-card-shadow));
 
   border: solid var(--video-card-border-width) transparent;
 }
@@ -296,7 +296,7 @@
   padding: 0px;
 
   color: var(--comment-button-color);
-  filter: drop-shadow(1px 1px 1px rgba(100, 100, 0, .4));
+  filter: drop-shadow(1px 1px 1px var(--color-video-card-shadow));
 }
 
 button.comment-button {

@@ -174,7 +174,7 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
             <TooltipTrigger text={creatorFilter.label}>
               <button
                 type="button"
-                className="icon-filter-toggle"
+                className={creatorFilter.value === "followed" ? "icon-filter-toggle followed-creators-filter" : "icon-filter-toggle"}
                 aria-label={`Creator filter: ${creatorFilter.label}`}
                 onClick={() => updateFilters({ creator: nextCreatorFilter.value })}
               >
@@ -183,12 +183,10 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
                   <path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2" />
                 </svg>
                 {creatorFilter.value === "followed" && (
-                  <FollowIcon aria-hidden="true" />
+                  <FollowIcon className="followed-creators-icon" aria-hidden="true" />
                 )}
                 {creatorFilter.value === "unfollowed" && (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="5" />
-                  </svg>
+                  <FollowIcon slashed aria-hidden="true" />
                 )}
               </button>
             </TooltipTrigger>

@@ -22,6 +22,7 @@ export default function LabelSelector(props: LabelSelectorProps) {
   const [open, setOpen] = useState(false);
   const selectorRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const hoverOrigin = useRef<{ x: number; y: number } | null>(null);
   const optionsId = useId();
 
   useEffect(() => {
@@ -83,9 +84,18 @@ export default function LabelSelector(props: LabelSelectorProps) {
         className="inline-label-selector"
         ref={selectorRef}
         onPointerEnter={(event) => {
-          if (event.pointerType !== "touch") setOpen(true);
+          if (event.pointerType === "touch") return;
+          if (!open) hoverOrigin.current = { x: event.clientX, y: event.clientY };
+          setOpen(true);
+        }}
+        onPointerMove={(event) => {
+          const origin = hoverOrigin.current;
+          if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= 6) {
+            hoverOrigin.current = null;
+          }
         }}
         onPointerLeave={(event) => {
+          hoverOrigin.current = null;
           if (event.pointerType !== "touch") setOpen(false);
         }}
         onBlur={(event) => {
@@ -107,7 +117,10 @@ export default function LabelSelector(props: LabelSelectorProps) {
           aria-expanded={open}
           aria-controls={open ? optionsId : undefined}
           tabIndex={open ? -1 : undefined}
-          onClick={(event) => setOpen(event.detail === 0 ? !open : true)}
+          onClick={() => {
+            hoverOrigin.current = null;
+            setOpen(true);
+          }}
         >
           {frontLabel ? getVideoLabelIcon(frontLabel.id) : (
             <svg className="inline-label-ellipsis" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
@@ -128,7 +141,12 @@ export default function LabelSelector(props: LabelSelectorProps) {
                 aria-label={label.label}
                 aria-pressed={props.videoLabels.some(({ id }) => id === label.id)}
                 title={label.description}
-                onClick={() => handleVideoLabelClick(label)}
+                onClick={(event) => {
+                  // Hover expansion can put Watch Later under the pointer without any movement.
+                  if (label.id === "watchlater" && event.detail > 0 && hoverOrigin.current
+                    && props.videoLabels.some(({ id }) => id === label.id)) return;
+                  handleVideoLabelClick(label);
+                }}
               >
                 {getVideoLabelIcon(label.id)}
               </button>

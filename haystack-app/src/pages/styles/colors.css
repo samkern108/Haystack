@@ -30,6 +30,7 @@
 
   /* Video cards */
   --color-video-card-background: #efe8df;
+  --color-video-card-shadow: rgba(53, 50, 50, 0.4);
 
   /* Video duration badges */
   --color-video-duration: white;

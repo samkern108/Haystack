@@ -257,14 +257,18 @@
   filter: none;
 }
 
+.inline-label-trigger[aria-expanded="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .inline-label-options {
   position: absolute;
   top: 50%;
-  right: 100%;
+  right: 0;
   translate: 0 -50%;
   display: flex;
   gap: 6px;
-  padding-inline-end: 6px;
 }
 
 .inline-label-option[aria-pressed="true"] {

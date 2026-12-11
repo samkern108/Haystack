@@ -86,6 +86,15 @@
 
 
 
+.icon-filter-toggle.followed-creators-filter {
+  background-color: var(--color-watchlater);
+  color: white;
+
+  .followed-creators-icon {
+    stroke-width: 2.4;
+  }
+}
+
 .time-filter {
   width: 100%;
   box-sizing: border-box;
