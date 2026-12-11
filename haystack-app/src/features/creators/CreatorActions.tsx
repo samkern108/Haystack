@@ -104,7 +104,7 @@ export function CreatorActions({ creatorId, creatorName, creatorState, dispatch,
           <h2 id={headingId}>{creatorState.favorite ? "Edit recommendation" : "Recommend creator"}</h2>
           <p>{creatorName}</p>
           <label>
-            Comment (optional)
+            Comment (optional, you can always add one later)
             <textarea value={comment} onChange={(event) => setComment(event.target.value)} rows={4} />
           </label>
           <div className="creator-recommendation-buttons">

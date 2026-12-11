@@ -111,7 +111,7 @@ function CommunityDetail({ community, state, dispatch }: CommunitiesPageProps & 
                   {creator ? (
                     <CreatorActionsPopover creatorId={creatorId} creatorName={creator.name} creatorState={getCreatorState(state, creatorId)} dispatch={dispatch}>
                       <Link to={AppRoutes.creator(creatorId)}>
-                        <CreatorAvatar url={creator.avatar.url} name="" />
+                        <CreatorAvatar url={creator.avatar.url} name="" creatorState={getCreatorState(state, creatorId)} />
                         {creator.name}
                       </Link>
                     </CreatorActionsPopover>

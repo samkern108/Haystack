@@ -16,7 +16,7 @@ export function CreatorInfo({ creator, creatorState, dispatch }: CreatorInfoProp
     <div className="creator-info">
       <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={creatorState} dispatch={dispatch}>
         <a className="creator-info-link" href={getChannelURL(creator.ucid)} target="_blank" rel="noreferrer">
-          <CreatorAvatar url={creator.avatar.url} name="" />
+          <CreatorAvatar url={creator.avatar.url} name="" creatorState={creatorState} />
           <h2>{creator.name}</h2>
         </a>
       </CreatorActionsPopover>

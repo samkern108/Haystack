@@ -1,4 +1,5 @@
 import { CreatorActionsPopover } from "../features/creators/CreatorActionsPopover";
+import { CreatorAvatar } from "../features/creators/CreatorAvatar";
 import { Link, useParams } from "react-router-dom";
 import { getCreatorState, getTagsForVideo, getVideoState, getVideoLabels, type Action, type AppState, type VideoState } from "../state/state";
 import LabelSelector from "../features/labels/LabelSelector";
@@ -245,6 +246,7 @@ export function VideoPage(props: VideoPageProps) {
   const videoState = getVideoState(props.state, creator.ucid, video.video_id);
   if (!videoState) return null;
 
+  const creatorState = getCreatorState(props.state, creator.ucid);
   const videoLabels = getVideoLabels(props.state, creator.ucid, video.video_id);
   const videoLabel = videoLabels.find((label) => label.id === videoState.videoLabelId) ?? videoLabels[0];
 
@@ -272,9 +274,9 @@ export function VideoPage(props: VideoPageProps) {
           />
         </div>
 
-        <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={getCreatorState(props.state, creator.ucid)} dispatch={dispatch}>
+        <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={creatorState} dispatch={dispatch}>
           <Link to={AppRoutes.creator(creator.ucid)} id="creator-row">
-            <img className="creator-avatar" src={creator.avatar.url} alt="" />
+            <CreatorAvatar url={creator.avatar.url} name="" creatorState={creatorState} />
               <h2>{creator.name}</h2>
           </Link>
         </CreatorActionsPopover>

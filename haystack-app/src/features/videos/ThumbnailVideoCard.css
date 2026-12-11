@@ -27,6 +27,10 @@
   background: var(--color-surface);
 }
 
+.thumbnail-video-card .watch-status-badge + .creator-avatar {
+  left: 34px;
+}
+
 .video-card.thumbnail-video-card-shell {
   --video-card-inset: 0px;
   width: 100%;

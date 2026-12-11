@@ -52,7 +52,7 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
   }
 
   return (
-    <main className="creator-page">
+    <main key={creator.ucid} className="creator-page">
       <header className="creator-page-header">
         <img src={creator.avatar.url} alt={creator.name} />
         <div>
@@ -62,11 +62,11 @@ export function CreatorPage({ state, dispatch }: CreatorPageProps) {
               {creator.handle}
             </a>
           </p>
-          <CreatorActions key={creator.ucid} creatorId={creator.ucid} creatorName={creator.name} creatorState={creatorState} dispatch={dispatch} />
+          <CreatorActions creatorId={creator.ucid} creatorName={creator.name} creatorState={creatorState} dispatch={dispatch} />
         </div>
       </header>
-      <CreatorTags key={creator.ucid} creatorId={creator.ucid} state={state} dispatch={dispatch} />
-      <SimilarCreators key={creator.ucid} creatorId={creator.ucid} state={state} dispatch={dispatch} />
+      <CreatorTags creatorId={creator.ucid} state={state} dispatch={dispatch} />
+      <SimilarCreators creatorId={creator.ucid} state={state} dispatch={dispatch} />
       <section aria-labelledby="creator-videos-heading">
         <h2 id="creator-videos-heading">Videos{filtersApplied && " (Filters Applied)"}</h2>
         {videoIds.length === 0 ? <p>No videos match your current filters.</p> : (

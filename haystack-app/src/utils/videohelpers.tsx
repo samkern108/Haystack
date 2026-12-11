@@ -50,7 +50,7 @@ function matchesCreatorFilter(
   return filter === "all" || (filter === "followed" ? followed : !followed);
 }
 
-function getWatchStatus(videoState: VideoState | undefined): Exclude<VideoFilterState["watched"], "all"> {
+export function getWatchStatus(videoState: VideoState | undefined): Exclude<VideoFilterState["watched"], "all"> {
   const progress = Math.max(videoState?.currentWatchPercentage ?? 0, videoState?.historicalMaxWatchPercentage ?? 0);
   return progress > 0.9 ? "yes" : progress >= 0.1 ? "partial" : "no";
 }

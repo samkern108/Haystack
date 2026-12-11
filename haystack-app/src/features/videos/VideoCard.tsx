@@ -20,6 +20,7 @@ import { CreatorActionsPopover } from "../creators/CreatorActionsPopover";
 import { CreatorAvatar } from "../creators/CreatorAvatar";
 import { TagAddControl } from "../tags/TagAddControl";
 import { ThumbnailVideoCard } from "./ThumbnailVideoCard";
+import { WatchStatusBadge } from "./WatchStatusBadge";
 
 interface VideoCardProps {
   creator: Creator;
@@ -229,7 +230,7 @@ export function VideoCard( props : VideoCardProps) {
         className="video-creator"
         to={AppRoutes.creator(props.creator.ucid)}
       >
-          <CreatorAvatar url={props.creator.avatar.url} name="" />
+          <CreatorAvatar url={props.creator.avatar.url} name="" creatorState={props.creatorState} />
           <p>{props.creator.name}</p>
       </Link>
     );
@@ -310,6 +311,7 @@ export function VideoCard( props : VideoCardProps) {
               src={props.video.thumbnail_url}
               loading="lazy"/>
 
+            <WatchStatusBadge videoState={props.videoState} />
             {releaseDate && <span className="video-release-date" title={releaseDate}>{releaseDate}</span>}
             <span className="video-duration"> {props.video.timecode} </span>
           </div>
@@ -388,11 +390,12 @@ export function VideoCard( props : VideoCardProps) {
     >
       <div className="video-card-base" inert={isOpen}>
         {props.thumbnailOnly ? (
-          <ThumbnailVideoCard creator={props.creator} video={props.video} />
+          <ThumbnailVideoCard creator={props.creator} video={props.video} videoState={props.videoState} creatorState={props.creatorState} />
         ) : (
           <>
             <div className="thumbnail-container">
               <img className="thumbnail" src={props.video.thumbnail_url} loading="lazy" />
+              <WatchStatusBadge videoState={props.videoState} />
               <span className="video-duration"> {props.video.timecode} </span>
             </div>
 

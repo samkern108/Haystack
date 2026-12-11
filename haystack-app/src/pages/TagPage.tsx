@@ -44,7 +44,7 @@ export function TagPage({ state, dispatch }: TagPageProps) {
                   <li key={creator.ucid}>
                     <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={getCreatorState(state, creator.ucid)} dispatch={dispatch}>
                       <Link to={AppRoutes.creator(creator.ucid)}>
-                        <CreatorAvatar url={creator.avatar.url} name="" />
+                        <CreatorAvatar url={creator.avatar.url} name="" creatorState={getCreatorState(state, creator.ucid)} />
                         {creator.name}
                       </Link>
                     </CreatorActionsPopover>

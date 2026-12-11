@@ -90,10 +90,18 @@ main {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.creator-action-button.follow { --creator-action-color: var(--color-watchlater); }
-.creator-action-button.recommend { --creator-action-color: var(--color-star); }
+.creator-avatar[data-creator-action] {
+  outline: 0.5px solid var(--creator-action-color);
+  outline-offset: 2px;
+}
+
+.creator-action-button.follow,
+.creator-avatar[data-creator-action="follow"] { --creator-action-color: var(--color-watchlater); }
+.creator-action-button.recommend,
+.creator-avatar[data-creator-action="recommend"] { --creator-action-color: var(--color-star); }
 .creator-action-button.explore { --creator-action-color: #38784f; }
-.creator-action-button.donotshow { --creator-action-color: var(--color-x); }
+.creator-action-button.donotshow,
+.creator-avatar[data-creator-action="donotshow"] { --creator-action-color: var(--color-x); }
 
 .creator-action-button svg {
   width: 20px;

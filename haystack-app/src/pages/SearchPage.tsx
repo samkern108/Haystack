@@ -1,5 +1,6 @@
 import { CreatorActionsPopover } from "../features/creators/CreatorActionsPopover";
-import { getCreatorState, type Action, type AppState } from "../state/state";
+import { getCreatorState, getVideoState, type Action, type AppState } from "../state/state";
+import { WatchStatusBadge } from "../features/videos/WatchStatusBadge";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CreatorAvatar } from "../features/creators/CreatorAvatar";
@@ -42,7 +43,7 @@ function SearchResults({ query, state, dispatch }: SearchPageProps & { query: st
               <li key={creator.ucid}>
                 <CreatorActionsPopover creatorId={creator.ucid} creatorName={creator.name} creatorState={getCreatorState(state, creator.ucid)} dispatch={dispatch}>
                   <Link className="search-creator-result" to={AppRoutes.creator(creator.ucid)}>
-                    <CreatorAvatar url={creator.avatar.url} name="" />
+                    <CreatorAvatar url={creator.avatar.url} name="" creatorState={getCreatorState(state, creator.ucid)} />
                     <div>
                       <strong>{creator.name}</strong>
                       <span>{creator.handle}</span>
@@ -63,6 +64,7 @@ function SearchResults({ query, state, dispatch }: SearchPageProps & { query: st
               <li key={`${creator.ucid}/${video.video_id}`}>
                 <Link className="search-video-result" to={AppRoutes.video(video.video_id, creator.ucid)}>
                   <img src={video.thumbnail_url} alt="" loading="lazy" />
+                  <WatchStatusBadge videoState={getVideoState(state, creator.ucid, video.video_id)} />
                   <div className="search-video-caption">
                     <strong>{video.title || "Untitled video"}</strong>
                     <span>{creator.name}</span>

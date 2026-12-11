@@ -60,6 +60,10 @@
   object-fit: cover;
 }
 
+.search-video-result {
+  position: relative;
+}
+
 .search-video-result img {
   display: block;
   width: 100%;

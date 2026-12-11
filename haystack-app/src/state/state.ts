@@ -858,23 +858,19 @@ export function reducer(state: AppState, action: Action): AppState {
       const videos = creator.videoStates ?? {};
       const video = videos[videoId] ?? {};
 
-      const current = video.videoLabelId ?? null;
-
-      // TODO(Sam) This produced a really frustrating bug because you
-      // were using videoLabelDef.label instead of .id
-      // Can we make these types/objects little safer?
-      const next =
-        current === videoLabel.id
-          ? null
-          : videoLabel.id;
-
       let nextState = state;
+      let next = video.videoLabelId === videoLabel.id ? null : videoLabel.id;
       if (videoLabel.associatedPlaylistId) {
         nextState = toggleVideoInPlaylist(
           nextState,
           videoLabel.associatedPlaylistId,
           [creatorId, videoId]
         );
+        const remainingLabels = getVideoLabels(nextState, creatorId, videoId);
+        next = remainingLabels.find(({ id }) => id === videoLabel.id)?.id
+          ?? remainingLabels.find(({ id }) => id === video.videoLabelId)?.id
+          ?? remainingLabels[0]?.id
+          ?? null;
       }
 
       return {
@@ -887,7 +883,7 @@ export function reducer(state: AppState, action: Action): AppState {
               ...videos,
               [videoId]: {
                 ...video,
-                videoLabelId: next as VideoLabelId
+                videoLabelId: next
               }
             }
           }

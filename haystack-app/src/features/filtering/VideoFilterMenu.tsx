@@ -18,7 +18,6 @@ const presetFallbackColors = ["#8bbde0", "#e8a5b4", "#b5c98b", "#eac278", "#bba5
 export type CreatorFilter = "followed" | "unfollowed" | "all";
 export type WatchedFilter = "yes" | "partial" | "no" | "all";
 
-const infinityIconPath = "M12 12c-2-2.5-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.5 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.5-5.5-4Z";
 const stopwatchIconPath = "M9 2h6m-3 0v3m5.5 2.5L19 6M12 9v4l2 2m6-2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
 
 const creatorFilterOptions = [
@@ -28,7 +27,7 @@ const creatorFilterOptions = [
 ] as const;
 
 const watchFilterOptions = [
-  { value: "all", label: "All Videos", iconPath: infinityIconPath },
+  { value: "all", label: "All Videos" },
   { value: "yes", label: "Watched", iconPath: "m5 12 4 4L19 6" },
   { value: "partial", label: "Partially Watched", iconPath: stopwatchIconPath },
   { value: "no", label: "Unwatched", iconPath: "m6 6 12 12M18 6 6 18" },
@@ -183,13 +182,12 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
                   <circle cx="12" cy="7" r="3.5" />
                   <path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2" />
                 </svg>
-                {creatorFilter.value === "followed" ? (
+                {creatorFilter.value === "followed" && (
                   <FollowIcon aria-hidden="true" />
-                ) : (
+                )}
+                {creatorFilter.value === "unfollowed" && (
                   <svg viewBox="0 0 24 24" aria-hidden="true">
-                    {creatorFilter.value === "unfollowed"
-                      ? <circle cx="12" cy="12" r="5" />
-                      : <path d={infinityIconPath} />}
+                    <circle cx="12" cy="12" r="5" />
                   </svg>
                 )}
               </button>
@@ -208,9 +206,11 @@ export function VideoFilterMenu(props: VideoFilterMenuProps) {
                   <rect x="3" y="7" width="18" height="13" rx="2" />
                   <path d="m8 3 4 4 4-4" />
                 </svg>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={watchFilter.iconPath} />
-                </svg>
+                {watchFilter.value !== "all" && (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={watchFilter.iconPath} />
+                  </svg>
+                )}
               </button>
             </TooltipTrigger>
           </div>

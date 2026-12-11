@@ -58,27 +58,25 @@ export function SimilarCreators({ creatorId, state, dispatch }: SimilarCreatorsP
     <section className="similar-creators" aria-labelledby="similar-creators-heading">
       <h2 id="similar-creators-heading">Similar Creators</h2>
 
-      {linkedCreators.length > 0 ? (
-        <ul className="similar-creators-list">
-          {linkedCreators.map(({ ucid, name, avatar }) => (
-            <li key={ucid}>
-              <CreatorActionsPopover creatorId={ucid} creatorName={name} creatorState={getCreatorState(state, ucid)} dispatch={dispatch}>
-                <Link to={AppRoutes.creator(ucid)}>
-                  <CreatorAvatar url={avatar.url} name="" />
-                  {name}
-                </Link>
-              </CreatorActionsPopover>
-              <button
-                type="button"
-                className="similar-creator-remove"
-                aria-label={`Unlink ${name} as a similar creator`}
-                title="Unlink similar creator"
-                onClick={() => dispatch({ type: "SET_SIMILAR_CREATOR", creatorId, similarCreatorId: ucid, included: false })}
-              >×</button>
-            </li>
-          ))}
-        </ul>
-      ) : <p>No similar creators yet.</p>}
+      <ul className="similar-creators-list">
+        {linkedCreators.map(({ ucid, name, avatar }) => (
+          <li key={ucid}>
+            <CreatorActionsPopover creatorId={ucid} creatorName={name} creatorState={getCreatorState(state, ucid)} dispatch={dispatch}>
+              <Link to={AppRoutes.creator(ucid)}>
+                <CreatorAvatar url={avatar.url} name="" creatorState={getCreatorState(state, ucid)} />
+                {name}
+              </Link>
+            </CreatorActionsPopover>
+            <button
+              type="button"
+              className="similar-creator-remove"
+              aria-label={`Unlink ${name} as a similar creator`}
+              title="Unlink similar creator"
+              onClick={() => dispatch({ type: "SET_SIMILAR_CREATOR", creatorId, similarCreatorId: ucid, included: false })}
+            >×</button>
+          </li>
+        ))}
+      </ul>
 
       <div className="similar-creator-form">
         {isAdding ? (
@@ -127,7 +125,7 @@ export function SimilarCreators({ creatorId, state, dispatch }: SimilarCreatorsP
                     onPointerDown={(event) => event.preventDefault()}
                     onClick={() => addCreator(ucid)}
                   >
-                    <CreatorAvatar url={avatar.url} name="" />
+                    <CreatorAvatar url={avatar.url} name="" creatorState={getCreatorState(state, ucid)} />
                     <span>{name} <small>{handle}</small></span>
                   </button>
                 ))}
